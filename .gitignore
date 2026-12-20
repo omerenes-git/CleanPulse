@@ -1,0 +1,7 @@
+*.exe
+SHA256SUMS.txt
+*.tmp
+*.log
+*.bak
+cleanpulse.exe.old
+scratch/
