@@ -1,7 +1,8 @@
 import { esc, formatBytes, formatDate, toast } from '../utils.js';
+import { t, setLang, localizeCategory } from '../i18n.js';
 
 export async function renderSettingsView(container, ctx) {
-  const { state, api, applyTheme, appToken } = ctx;
+  const { state, api, applyTheme, applyChromeTranslations, appToken } = ctx;
   const cfg = await api('GET', '/api/config');
   state.config = cfg;
 
@@ -12,59 +13,66 @@ export async function renderSettingsView(container, ctx) {
     <div class="stack">
       <div class="grid-2">
         <section class="panel panel-pad stack" style="gap:12px">
-          <h3 class="panel-title">Genel ve Güvenlik Ayarları</h3>
+          <h3 class="panel-title">${esc(t('set.generalTitle'))}</h3>
           <label class="row-between">
-            <span>Arayüz teması</span>
+            <span>${esc(t('set.language'))}</span>
+            <select id="setLang" class="select">
+              <option value="tr" ${(cfg.language || 'tr') === 'tr' ? 'selected' : ''}>Türkçe</option>
+              <option value="en" ${cfg.language === 'en' ? 'selected' : ''}>English</option>
+            </select>
+          </label>
+          <label class="row-between">
+            <span>${esc(t('set.theme'))}</span>
             <select id="setTheme" class="select">
-              <option value="dark" ${cfg.theme === 'dark' ? 'selected' : ''}>Koyu (Dark)</option>
-              <option value="light" ${cfg.theme === 'light' ? 'selected' : ''}>Açık (Light)</option>
+              <option value="dark" ${cfg.theme === 'dark' ? 'selected' : ''}>${esc(t('set.themeDarkOpt'))}</option>
+              <option value="light" ${cfg.theme === 'light' ? 'selected' : ''}>${esc(t('set.themeLightOpt'))}</option>
             </select>
           </label>
           <label class="row-between">
-            <span>Varsayılan silme yöntemi</span>
+            <span>${esc(t('set.deleteMode'))}</span>
             <select id="setDeleteMode" class="select">
-              <option value="recycle" ${cfg.deleteMode === 'recycle' ? 'selected' : ''}>Geri Dönüşüm Kutusu (Önerilen)</option>
-              <option value="permanent" ${cfg.deleteMode === 'permanent' ? 'selected' : ''}>Doğrudan kalıcı silme</option>
-              <option value="shred" ${cfg.deleteMode === 'shred' ? 'selected' : ''}>Güvenli parçalama (üzerine yazma)</option>
+              <option value="recycle" ${cfg.deleteMode === 'recycle' ? 'selected' : ''}>${esc(t('set.modeRecycleOpt'))}</option>
+              <option value="permanent" ${cfg.deleteMode === 'permanent' ? 'selected' : ''}>${esc(t('set.modePermOpt'))}</option>
+              <option value="shred" ${cfg.deleteMode === 'shred' ? 'selected' : ''}>${esc(t('set.modeShredOpt'))}</option>
             </select>
           </label>
           <label class="row-between">
-            <span>Parçalama geçiş sayısı</span>
+            <span>${esc(t('set.shredPasses'))}</span>
             <select id="setShredPasses" class="select">
-              <option value="1" ${cfg.shredPasses === 1 ? 'selected' : ''}>1 geçiş</option>
-              <option value="3" ${cfg.shredPasses === 3 ? 'selected' : ''}>3 geçiş</option>
+              <option value="1" ${cfg.shredPasses === 1 ? 'selected' : ''}>${esc(t('set.pass1'))}</option>
+              <option value="3" ${cfg.shredPasses === 3 ? 'selected' : ''}>${esc(t('set.pass3'))}</option>
             </select>
           </label>
           <label class="row-between">
-            <span>Son 24 saatte değişen geçici dosyaları koru</span>
+            <span>${esc(t('set.recent24'))}</span>
             <input type="checkbox" id="setRecent24" ${cfg.skipRecent24h ? 'checked' : ''} />
           </label>
           <label class="row-between">
-            <span>Pencere kapatılınca sistem tepsisine küçült</span>
+            <span>${esc(t('set.minTray'))}</span>
             <input type="checkbox" id="setMinTray" ${cfg.minimizeToTray ? 'checked' : ''} />
           </label>
           <div class="row-between" style="margin-top:4px">
-            <span class="muted" style="font-size:12px">Yapılandırma: <span class="mono">${esc(state.status.dataDir || '%LOCALAPPDATA%\\CleanPulse')}</span></span>
-            <button class="btn btn-primary" id="btnSaveSettings">Ayarları kaydet</button>
+            <span class="muted" style="font-size:12px">${esc(t('set.configLoc'))} <span class="mono">${esc(state.status.dataDir || '%LOCALAPPDATA%\\CleanPulse')}</span></span>
+            <button class="btn btn-primary" id="btnSaveSettings">${esc(t('set.saveBtn'))}</button>
           </div>
         </section>
 
         <section class="panel panel-pad stack" style="gap:12px">
-          <h3 class="panel-title">Hariç Tutulan Yollar (Koruma Listesi)</h3>
-          <p class="muted" style="margin:0;font-size:12.5px">Buraya eklenen klasörler veya kalıplar (<span class="mono">*.db</span>) hiçbir tarama veya temizlikte dokunulmaz.</p>
+          <h3 class="panel-title">${esc(t('set.exclTitle'))}</h3>
+          <p class="muted" style="margin:0;font-size:12.5px">${t('set.exclDesc')}</p>
           <div class="row-gap">
-            <input id="inpExclusion" class="input" placeholder="Yol veya kalıp (örn. *.sqlite veya D:\\Projeler)" style="flex:1" />
-            <button class="btn btn-subtle btn-sm" id="btnPickExcl">Klasör...</button>
-            <button class="btn btn-primary btn-sm" id="btnAddExcl">Ekle</button>
+            <input id="inpExclusion" class="input" placeholder="${esc(t('set.exclPlaceholder'))}" style="flex:1" />
+            <button class="btn btn-subtle btn-sm" id="btnPickExcl">${esc(t('common.folder'))}...</button>
+            <button class="btn btn-primary btn-sm" id="btnAddExcl">${esc(t('common.add'))}</button>
           </div>
           <div class="table-wrap" style="max-height:170px;overflow-y:auto">
-            ${(cfg.exclusions || []).length === 0 ? `<div class="muted">Hariç tutulan yol yok.</div>` : `
+            ${(cfg.exclusions || []).length === 0 ? `<div class="muted">${esc(t('set.exclEmpty'))}</div>` : `
               <table class="data-table">
                 <tbody>
                   ${cfg.exclusions.map((ex, i) => `
                     <tr>
                       <td class="mono">${esc(ex)}</td>
-                      <td class="col-right"><button class="btn btn-ghost btn-sm btn-del-excl" data-idx="${i}">Kaldır</button></td>
+                      <td class="col-right"><button class="btn btn-ghost btn-sm btn-del-excl" data-idx="${i}">${esc(t('common.remove'))}</button></td>
                     </tr>
                   `).join('')}
                 </tbody>
@@ -77,25 +85,25 @@ export async function renderSettingsView(container, ctx) {
       <section class="panel panel-pad stack" style="gap:10px">
         <div class="row-between">
           <div>
-            <h3 class="panel-title">Özel Temizlik Klasörleri</h3>
-            <span class="muted" style="font-size:12.5px">Özel Temizlik ekranında görünecek kendi klasör ve uzantı kurallarınızı ekleyin.</span>
+            <h3 class="panel-title">${esc(t('set.customTitle'))}</h3>
+            <span class="muted" style="font-size:12.5px">${esc(t('set.customDesc'))}</span>
           </div>
           <div class="row-gap">
-            <input id="inpCustomName" class="input" placeholder="Kural adı (örn. Render önbelleği)" style="width:235px" />
-            <input id="inpCustomPattern" class="input" placeholder="Desen (* veya *.log)" value="*" style="width:120px" />
-            <button class="btn btn-primary btn-sm" id="btnAddCustomPath">Klasör seç ve ekle</button>
+            <input id="inpCustomName" class="input" placeholder="${esc(t('set.customNamePh'))}" style="width:235px" />
+            <input id="inpCustomPattern" class="input" placeholder="${esc(t('set.customPatPh'))}" value="*" style="width:120px" />
+            <button class="btn btn-primary btn-sm" id="btnAddCustomPath">${esc(t('set.customAddBtn'))}</button>
           </div>
         </div>
-        ${(cfg.customCleanPaths || []).length === 0 ? `<div class="muted">Tanımlı özel klasör yok.</div>` : `
+        ${(cfg.customCleanPaths || []).length === 0 ? `<div class="muted">${esc(t('set.customEmpty'))}</div>` : `
           <table class="data-table">
-            <thead><tr><th>Ad</th><th>Klasör</th><th>Desen</th><th class="col-right">İşlem</th></tr></thead>
+            <thead><tr><th>${esc(t('disk.colName'))}</th><th>${esc(t('common.folder'))}</th><th>${esc(t('set.customColPattern'))}</th><th class="col-right">${esc(t('cleaner.colAction'))}</th></tr></thead>
             <tbody>
               ${cfg.customCleanPaths.map((cp, idx) => `
                 <tr>
                   <td><strong>${esc(cp.name)}</strong></td>
                   <td class="mono">${esc(cp.path)}</td>
                   <td class="mono">${esc(cp.pattern)}</td>
-                  <td class="col-right"><button class="btn btn-ghost btn-sm btn-del-custom" data-idx="${idx}">Sil</button></td>
+                  <td class="col-right"><button class="btn btn-ghost btn-sm btn-del-custom" data-idx="${idx}">${esc(t('common.delete'))}</button></td>
                 </tr>
               `).join('')}
             </tbody>
@@ -106,23 +114,23 @@ export async function renderSettingsView(container, ctx) {
       <section class="panel">
         <div class="panel-header">
           <div>
-            <h3 class="panel-title">Temizlik ve Bakım Geçmişi (${history.length})</h3>
-            <span class="muted" style="font-size:12px">Toplam kazanılan alan: <strong class="num">${formatBytes(hData.totalFreed || 0)}</strong></span>
+            <h3 class="panel-title">${esc(t('set.histTitle', { n: history.length }))}</h3>
+            <span class="muted" style="font-size:12px">${esc(t('set.histTotal'))} <strong class="num">${formatBytes(hData.totalFreed || 0)}</strong></span>
           </div>
           <div class="row-gap">
-            <button class="btn btn-subtle btn-sm" id="btnExportCSV">CSV dışa aktar</button>
-            <button class="btn btn-ghost btn-sm" id="btnClearHistory">Geçmişi temizle</button>
+            <button class="btn btn-subtle btn-sm" id="btnExportCSV">${esc(t('set.exportCsv'))}</button>
+            <button class="btn btn-ghost btn-sm" id="btnClearHistory">${esc(t('set.clearHist'))}</button>
           </div>
         </div>
         <div class="table-wrap">
-          ${history.length === 0 ? `<div class="panel-pad muted">Kayıt bulunmuyor.</div>` : `
+          ${history.length === 0 ? `<div class="panel-pad muted">${esc(t('set.histEmpty'))}</div>` : `
             <table class="data-table">
-              <thead><tr><th>Tarih</th><th>Tür</th><th class="col-right">Dosya</th><th class="col-right">Kazanılan</th><th>Özet</th></tr></thead>
+              <thead><tr><th>${esc(t('health.colDate'))}</th><th>${esc(t('disk.colType'))}</th><th class="col-right">${esc(t('disk.colFiles'))}</th><th class="col-right">${esc(t('health.colFreed'))}</th><th>${esc(t('set.colSummary'))}</th></tr></thead>
               <tbody>
                 ${history.slice(0, 80).map((h) => `
                   <tr>
                     <td class="muted">${esc(formatDate(h.timestamp))}</td>
-                    <td><span class="pill pill-muted">${esc(h.type)}</span></td>
+                    <td><span class="pill pill-muted">${esc(localizeCategory(h.type))}</span></td>
                     <td class="col-right num">${h.filesRemoved}</td>
                     <td class="col-right num">${formatBytes(h.bytesFreed)}</td>
                     <td class="muted">${esc(h.summary)}</td>
@@ -137,8 +145,10 @@ export async function renderSettingsView(container, ctx) {
   `;
 
   document.getElementById('btnSaveSettings').addEventListener('click', async () => {
+    const nextLang = document.getElementById('setLang').value;
     const next = {
       ...cfg,
+      language: nextLang,
       theme: document.getElementById('setTheme').value,
       deleteMode: document.getElementById('setDeleteMode').value,
       shredPasses: Number(document.getElementById('setShredPasses').value),
@@ -147,15 +157,18 @@ export async function renderSettingsView(container, ctx) {
     };
     try {
       state.config = await api('PUT', '/api/config', next);
+      setLang(state.config.language);
       applyTheme(state.config.theme);
-      toast('Ayarlar kaydedildi.', 'safe');
+      applyChromeTranslations();
+      toast(t('set.savedToast'), 'safe');
+      await renderSettingsView(container, ctx);
     } catch (err) {
       toast(err.message, 'danger');
     }
   });
 
   document.getElementById('btnPickExcl').addEventListener('click', async () => {
-    const r = await api('POST', '/api/pick-folder', { title: 'Hariç tutulacak klasörü seçin' }).catch(() => ({}));
+    const r = await api('POST', '/api/pick-folder', { title: t('set.exclTitle') }).catch(() => ({}));
     if (r.path) document.getElementById('inpExclusion').value = r.path;
   });
 
@@ -178,9 +191,9 @@ export async function renderSettingsView(container, ctx) {
   });
 
   document.getElementById('btnAddCustomPath').addEventListener('click', async () => {
-    const r = await api('POST', '/api/pick-folder', { title: 'Özel temizlik klasörünü seçin' }).catch(() => ({}));
+    const r = await api('POST', '/api/pick-folder', { title: t('set.customTitle') }).catch(() => ({}));
     if (!r.path) return;
-    const name = document.getElementById('inpCustomName').value.trim() || r.path.split('\\').pop() || 'Özel Klasör';
+    const name = document.getElementById('inpCustomName').value.trim() || r.path.split('\\').pop() || 'Custom Folder';
     const pattern = document.getElementById('inpCustomPattern').value.trim() || '*';
     const nextList = [
       ...(cfg.customCleanPaths || []),
@@ -188,7 +201,7 @@ export async function renderSettingsView(container, ctx) {
     ];
     state.config = await api('PUT', '/api/config', { ...cfg, customCleanPaths: nextList });
     state.cleanerScan = null;
-    toast('Özel temizlik klasörü eklendi.', 'safe');
+    toast(t('set.customAdded'), 'safe');
     renderSettingsView(container, ctx);
   });
 
@@ -205,7 +218,7 @@ export async function renderSettingsView(container, ctx) {
 
   document.getElementById('btnClearHistory').addEventListener('click', async () => {
     await api('DELETE', '/api/history', {});
-    toast('Geçmiş temizlendi.', 'info');
+    toast(t('set.histCleared'), 'info');
     renderSettingsView(container, ctx);
   });
 
@@ -216,7 +229,7 @@ export async function renderSettingsView(container, ctx) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'cleanpulse-gecmis.csv';
+      a.download = 'cleanpulse-history.csv';
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {

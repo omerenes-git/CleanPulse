@@ -1,4 +1,5 @@
 import { esc, formatBytes, formatDate, confirmModal, toast } from '../utils.js';
+import { t } from '../i18n.js';
 
 let selectedRegIds = new Set();
 
@@ -20,41 +21,41 @@ export async function renderRegistryView(container, ctx) {
     <div class="stack">
       <div class="banner banner-info">
         <div>
-          <strong>Muhafazakâr Kayıt Defteri Koruması</strong>
-          <div class="muted">Yalnızca hedef .exe/.dll dosyası eksik olan eski girdiler taranır. Silmeden önce her zaman <span class="mono">${esc(backupsDir || '%LOCALAPPDATA%\\CleanPulse\\backups')}</span> içine <span class="mono">.reg</span> yedeği alınır.</div>
+          <strong>${esc(t('reg.bannerTitle'))}</strong>
+          <div class="muted">${t('reg.bannerDesc', { dir: esc(backupsDir || '%LOCALAPPDATA%\\CleanPulse\\backups') })}</div>
         </div>
         <div class="row-gap">
-          <button class="btn btn-primary" id="btnRegScan">Kayıt defterini tara</button>
+          <button class="btn btn-primary" id="btnRegScan">${esc(t('reg.scan'))}</button>
           <button class="btn btn-danger" id="btnRegClean" ${!issues || selectedRegIds.size === 0 ? 'disabled' : ''}>
-            Yedek al ve temizle (${selectedRegIds.size})
+            ${esc(t('reg.backupAndClean', { n: selectedRegIds.size }))}
           </button>
         </div>
       </div>
 
       <div class="panel">
         <div class="panel-header">
-          <h3 class="panel-title">Bulunan girdiler ${issues ? `(${issues.length})` : ''}</h3>
+          <h3 class="panel-title">${esc(t('reg.foundTitle', { n: issues ? `(${issues.length})` : '' }))}</h3>
           ${issues && issues.length ? `
             <div class="row-gap">
-              <button class="btn btn-ghost btn-sm" id="btnRegAll">Tümünü seç</button>
-              <button class="btn btn-ghost btn-sm" id="btnRegNone">Seçimi kaldır</button>
+              <button class="btn btn-ghost btn-sm" id="btnRegAll">${esc(t('common.selectAll'))}</button>
+              <button class="btn btn-ghost btn-sm" id="btnRegNone">${esc(t('common.clearSelection'))}</button>
             </div>
           ` : ''}
         </div>
         <div class="table-wrap">
           ${!issues ? `
-            <div class="panel-pad muted">Kayıt defteri henüz taranmadı. Başlamak için "Kayıt defterini tara" düğmesine basın.</div>
+            <div class="panel-pad muted">${esc(t('reg.notScanned'))}</div>
           ` : issues.length === 0 ? `
-            <div class="panel-pad muted">Temizlenmesi gereken eksik kayıt defteri girdisi bulunamadı.</div>
+            <div class="panel-pad muted">${esc(t('reg.clean'))}</div>
           ` : `
             <table class="data-table">
               <thead>
                 <tr>
                   <th class="col-check"></th>
-                  <th>Kategori</th>
-                  <th>Kayıt yolu</th>
-                  <th>Eksik hedef</th>
-                  <th>Açıklama</th>
+                  <th>${esc(t('reg.colCat'))}</th>
+                  <th>${esc(t('reg.colKey'))}</th>
+                  <th>${esc(t('reg.colMissing'))}</th>
+                  <th>${esc(t('reg.colDesc'))}</th>
                 </tr>
               </thead>
               <tbody>
@@ -63,9 +64,9 @@ export async function renderRegistryView(container, ctx) {
                     <td><input type="checkbox" class="reg-chk" data-id="${esc(it.id)}" ${selectedRegIds.has(it.id) ? 'checked' : ''} /></td>
                     <td>
                       <span class="pill pill-muted">${esc(it.category)}</span>
-                      ${it.requiresAdmin && !state.status.isAdmin ? `<span class="pill pill-warn" style="margin-left:4px">Yönetici</span>` : ''}
+                      ${it.requiresAdmin && !state.status.isAdmin ? `<span class="pill pill-warn" style="margin-left:4px">${esc(t('common.admin'))}</span>` : ''}
                     </td>
-                    <td class="mono">${esc(it.hive)}\\${esc(it.keyPath)}${it.valueName ? `<div class="muted">Değer: ${esc(it.valueName)}</div>` : ''}</td>
+                    <td class="mono">${esc(it.hive)}\\${esc(it.keyPath)}${it.valueName ? `<div class="muted">${esc(t('reg.valLabel'))} ${esc(it.valueName)}</div>` : ''}</td>
                     <td class="mono muted">${esc(it.targetMissing)}</td>
                     <td class="muted">${esc(it.reason)}</td>
                   </tr>
@@ -78,15 +79,15 @@ export async function renderRegistryView(container, ctx) {
 
       <div class="panel">
         <div class="panel-header">
-          <h3 class="panel-title">Kayıt defteri yedekleri (.reg)</h3>
-          <button class="btn btn-ghost btn-sm" id="btnOpenBackupDir">Klasörü aç</button>
+          <h3 class="panel-title">${esc(t('reg.backupsTitle'))}</h3>
+          <button class="btn btn-ghost btn-sm" id="btnOpenBackupDir">${esc(t('reg.openFolder'))}</button>
         </div>
         <div class="table-wrap">
           ${backups.length === 0 ? `
-            <div class="panel-pad muted">Henüz alınmış bir kayıt defteri yedeği yok.</div>
+            <div class="panel-pad muted">${esc(t('reg.noBackups'))}</div>
           ` : `
             <table class="data-table">
-              <thead><tr><th>Yedek dosyası</th><th>Tarih</th><th class="col-right">Boyut</th><th class="col-right">İşlem</th></tr></thead>
+              <thead><tr><th>${esc(t('reg.colBackupFile'))}</th><th>${esc(t('health.colDate'))}</th><th class="col-right">${esc(t('cleaner.colSize'))}</th><th class="col-right">${esc(t('cleaner.colAction'))}</th></tr></thead>
               <tbody>
                 ${backups.map((b) => `
                   <tr>
@@ -94,7 +95,7 @@ export async function renderRegistryView(container, ctx) {
                     <td class="muted">${esc(formatDate(b.timestamp))}</td>
                     <td class="col-right num">${formatBytes(b.size)}</td>
                     <td class="col-right">
-                      <button class="btn btn-subtle btn-sm btn-reg-restore" data-file="${esc(b.filename)}">Geri yükle</button>
+                      <button class="btn btn-subtle btn-sm btn-reg-restore" data-file="${esc(b.filename)}">${esc(t('reg.restore'))}</button>
                     </td>
                   </tr>
                 `).join('')}
@@ -140,16 +141,16 @@ export async function renderRegistryView(container, ctx) {
     const ids = [...selectedRegIds];
     if (!ids.length) return;
     const ok = await confirmModal({
-      title: 'Kayıt defteri temizliğini onayla',
-      confirmLabel: 'Yedekle ve temizle',
-      html: `<p>Seçili <strong>${ids.length}</strong> kayıt defteri girdisi silinmeden önce otomatik <span class="mono">.reg</span> yedeği oluşturulacaktır.</p>`,
+      title: t('reg.confirmCleanTitle'),
+      confirmLabel: t('reg.confirmCleanBtn'),
+      html: t('reg.confirmCleanBody', { n: ids.length }),
     });
     if (!ok) return;
     try {
       const res = await api('POST', '/api/registry/clean', { ids });
-      toast(`${res.removedCount} girdi temizlendi. Yedek: ${res.backupFile}`, 'safe');
+      toast(t('reg.cleanDone', { n: res.removedCount, file: res.backupFile }), 'safe');
       if (res.skippedCount > 0) {
-        toast(`${res.skippedCount} girdi yönetici izni eksikliği nedeniyle atlandı.`, 'warn');
+        toast(t('reg.cleanSkipped', { n: res.skippedCount }), 'warn');
       }
       const data = await api('POST', '/api/registry/scan', {});
       state.regIssues = data.issues || [];
@@ -160,23 +161,22 @@ export async function renderRegistryView(container, ctx) {
     }
   });
 
-  const openDirBtn = document.getElementById('btnOpenBackupDir');
-  if (openDirBtn && backupsDir) {
-    openDirBtn.addEventListener('click', () => api('POST', '/api/open-explorer', { path: backupsDir }).catch(() => {}));
-  }
+  document.getElementById('btnOpenBackupDir')?.addEventListener('click', () => {
+    if (backupsDir) api('POST', '/api/open-explorer', { path: backupsDir }).catch(() => {});
+  });
 
   container.querySelectorAll('.btn-reg-restore').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const fn = btn.dataset.file;
       const ok = await confirmModal({
-        title: 'Yedeği geri yükle',
-        confirmLabel: 'Geri yükle',
-        html: `<p><span class="mono">${esc(fn)}</span> dosyası Windows Kayıt Defteri'ne yeniden aktarılacak.</p>`,
+        title: t('reg.restoreTitle'),
+        confirmLabel: t('reg.restore'),
+        html: t('reg.restoreBody', { file: esc(fn) }),
       });
       if (!ok) return;
       try {
         await api('POST', '/api/registry/restore', { filename: fn });
-        toast('Kayıt defteri yedeği başarıyla geri yüklendi.', 'safe');
+        toast(t('reg.restoreDone'), 'safe');
       } catch (err) {
         toast(err.message, 'danger');
       }

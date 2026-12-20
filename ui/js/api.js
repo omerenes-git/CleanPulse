@@ -1,3 +1,5 @@
+import { t } from './i18n.js';
+
 const tokenMeta = document.querySelector('meta[name="app-token"]');
 export const APP_TOKEN = tokenMeta ? tokenMeta.getAttribute('content') || '' : '';
 
@@ -19,7 +21,7 @@ export async function api(method, path, body = null) {
     }
   }
   if (!resp.ok) {
-    throw new Error(data.error || `İstek başarısız (${resp.status})`);
+    throw new Error(data.error || t('common.reqFailed', { status: resp.status }));
   }
   return data;
 }

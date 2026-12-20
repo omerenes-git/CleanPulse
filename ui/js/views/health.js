@@ -1,10 +1,10 @@
 import { esc, formatBytes, formatDate, deleteModeLabel, confirmModal, toast } from '../utils.js';
+import { t, localizeCategory } from '../i18n.js';
 
 function renderGaugeSVG(score) {
   const r = 74;
   const cx = 95;
   const cy = 92;
-  // 220-degree arc from 160deg to 380deg
   const startAngle = (160 * Math.PI) / 180;
   const totalSweep = (220 * Math.PI) / 180;
   const endAngle = startAngle + totalSweep;
@@ -31,7 +31,7 @@ function renderGaugeSVG(score) {
       </svg>
       <div class="score-center">
         <div class="score-value num" style="color:${score > 0 ? color : 'var(--text-muted)'}">${score > 0 ? score : '—'}</div>
-        <div class="score-label">Sistem puanı</div>
+        <div class="score-label">${esc(t('health.scoreLabel'))}</div>
       </div>
     </div>
   `;
@@ -56,20 +56,22 @@ export async function renderHealthView(container, ctx, options = {}) {
   }
 
   const score = hr ? hr.score : 0;
-  const verdict = hr ? hr.verdict : 'Sisteminiz taranmaya hazır';
-  const summary = hr
-    ? hr.summary
-    : 'Tek tıkla gereksiz dosyaları, tarayıcı önbelleklerini, başlangıç yükünü ve uygulama güncellemelerini kontrol edin.';
+  let verdict = t('health.readyVerdict');
+  let summary = t('health.readySummary');
+  if (hr) {
+    verdict = score < 60 ? t('health.verdictWarn') : score < 85 ? t('health.verdictMid') : t('health.verdictGood');
+    summary = t('health.summaryFmt', { junk: hr.safeJunkFiles, startup: hr.startupHigh, updates: hr.updatesAvail });
+  }
 
   container.innerHTML = `
     <div class="stack">
       ${!state.status.isAdmin ? `
         <div class="banner banner-info">
           <div>
-            <strong>Standart kullanıcı modunda çalışıyor</strong>
-            <div class="muted">Kullanıcı dosyaları ve tarayıcılar temizlenebilir; Windows Temp ve Teslim İyileştirme için yönetici izni gerekir.</div>
+            <strong>${esc(t('health.stdBannerTitle'))}</strong>
+            <div class="muted">${esc(t('health.stdBannerDesc'))}</div>
           </div>
-          <button class="btn btn-sm" id="healthAdminBtn">Yönetici olarak başlat</button>
+          <button class="btn btn-sm" id="healthAdminBtn">${esc(t('health.launchAdmin'))}</button>
         </div>
       ` : ''}
 
@@ -81,55 +83,55 @@ export async function renderHealthView(container, ctx, options = {}) {
             <p class="muted" style="margin:0">${esc(summary)}</p>
           </div>
           <div class="row-gap">
-            <button class="btn btn-primary" id="btnHealthScan">${hr ? 'Yeniden tara' : 'Taramayı başlat'}</button>
+            <button class="btn btn-primary" id="btnHealthScan">${esc(hr ? t('health.rescanBtn') : t('health.scanBtn'))}</button>
             <button class="btn btn-subtle" id="btnHealthFix" ${!hr || !hr.safeRuleIds || hr.safeRuleIds.length === 0 ? 'disabled' : ''}>
-              Seçilenleri iyileştir ${hr && hr.safeJunkBytes ? `(${formatBytes(hr.safeJunkBytes)})` : ''}
+              ${esc(t('health.fixBtn'))} ${hr && hr.safeJunkBytes ? `(${formatBytes(hr.safeJunkBytes)})` : ''}
             </button>
-            <button class="btn btn-ghost" id="btnGoCleaner">Özel temizliği aç</button>
+            <button class="btn btn-ghost" id="btnGoCleaner">${esc(t('health.openCleaner'))}</button>
           </div>
           ${hr && hr.runningBrowsers && hr.runningBrowsers.length > 0 ? `
             <div class="muted" style="font-size:12px">
-              Açık tarayıcılar algılandı (${esc(hr.runningBrowsers.join(', '))}). Kilitli önbellek dosyaları atlanabilir.
+              ${esc(t('health.runningBrowsers', { list: hr.runningBrowsers.join(', ') }))}
             </div>
           ` : ''}
         </div>
       </section>
 
-      <section class="diag-strip" aria-label="Sistem teşhis özeti">
+      <section class="diag-strip" aria-label="Health summary">
         <div class="diag-cell">
-          <span class="diag-k">Depolama temizliği</span>
+          <span class="diag-k">${esc(t('health.diagStorage'))}</span>
           <span class="diag-v num">${hr ? formatBytes(hr.safeJunkBytes) : '—'}</span>
-          <span class="diag-note">${hr ? `${hr.safeJunkFiles} güvenli dosya` : 'Taranmadı'}</span>
+          <span class="diag-note">${esc(hr ? t('health.safeFilesFmt', { n: hr.safeJunkFiles }) : t('health.notScanned'))}</span>
         </div>
         <div class="diag-cell">
-          <span class="diag-k">Tarayıcı gizliliği</span>
+          <span class="diag-k">${esc(t('health.diagPrivacy'))}</span>
           <span class="diag-v num">${hr ? formatBytes(hr.privacyBytes) : '—'}</span>
-          <span class="diag-note">${hr ? `${hr.privacyItems} önbellek / iz öğesi` : 'Taranmadı'}</span>
+          <span class="diag-note">${esc(hr ? t('health.privacyItemsFmt', { n: hr.privacyItems }) : t('health.notScanned'))}</span>
         </div>
         <div class="diag-cell">
-          <span class="diag-k">Başlangıç yükü</span>
-          <span class="diag-v num">${hr ? `${hr.startupHigh} yüksek` : '—'}</span>
-          <span class="diag-note">${hr ? `Toplam ${hr.startupTotal} başlangıç öğesi` : 'Taranmadı'}</span>
+          <span class="diag-k">${esc(t('health.diagStartup'))}</span>
+          <span class="diag-v num">${esc(hr ? t('health.startupHighFmt', { n: hr.startupHigh }) : '—')}</span>
+          <span class="diag-note">${esc(hr ? t('health.startupTotalFmt', { n: hr.startupTotal }) : t('health.notScanned'))}</span>
         </div>
         <div class="diag-cell">
-          <span class="diag-k">Güncellik ve Kayıt Defteri</span>
-          <span class="diag-v num">${hr ? `${hr.updatesAvail} güncelleme` : '—'}</span>
-          <span class="diag-note">${hr ? `${hr.regIssues} kayıt defteri girdisi` : 'Taranmadı'}</span>
+          <span class="diag-k">${esc(t('health.diagUpdates'))}</span>
+          <span class="diag-v num">${esc(hr ? t('health.updatesFmt', { n: hr.updatesAvail }) : '—')}</span>
+          <span class="diag-note">${esc(hr ? t('health.regIssuesFmt', { n: hr.regIssues }) : t('health.notScanned'))}</span>
         </div>
       </section>
 
       <div class="grid-2">
         <section class="panel">
           <div class="panel-header">
-            <h3 class="panel-title">Disk durumu</h3>
-            <button class="btn btn-ghost btn-sm" id="btnOpenDisk">Disk analizörüne git</button>
+            <h3 class="panel-title">${esc(t('health.diskStatus'))}</h3>
+            <button class="btn btn-ghost btn-sm" id="btnOpenDisk">${esc(t('health.goDisk'))}</button>
           </div>
           <div class="panel-pad stack" style="gap:12px">
-            ${drives.length === 0 ? `<p class="muted">Sürücü bilgisi yükleniyor...</p>` : drives.map((d) => `
+            ${drives.length === 0 ? `<p class="muted">${esc(t('health.loadingDrives'))}</p>` : drives.map((d) => `
               <div>
                 <div class="row-between" style="margin-bottom:4px">
                   <span><strong>${esc(d.letter)}:</strong> ${esc(d.label)} <span class="muted">(${esc(d.fileSystem || d.driveType)})</span></span>
-                  <span class="num muted">${formatBytes(d.freeBytes)} boş / ${formatBytes(d.totalBytes)}</span>
+                  <span class="num muted">${esc(t('common.freeOf', { free: formatBytes(d.freeBytes), total: formatBytes(d.totalBytes) }))}</span>
                 </div>
                 <div class="meter-track">
                   <div class="meter-fill ${d.usedPercent > 90 ? 'danger' : d.usedPercent > 75 ? 'warn' : ''}" style="width:${Math.min(100, d.usedPercent).toFixed(1)}%"></div>
@@ -141,22 +143,22 @@ export async function renderHealthView(container, ctx, options = {}) {
 
         <section class="panel">
           <div class="panel-header">
-            <h3 class="panel-title">Son temizlik geçmişi</h3>
-            <button class="btn btn-ghost btn-sm" id="btnOpenSettings">Tümünü gör</button>
+            <h3 class="panel-title">${esc(t('health.recentHistory'))}</h3>
+            <button class="btn btn-ghost btn-sm" id="btnOpenSettings">${esc(t('health.seeAll'))}</button>
           </div>
           <div class="table-wrap">
             ${history.length === 0 ? `
-              <div class="panel-pad muted">Henüz tamamlanmış temizlik kaydı yok. İlk taramayı başlattığınızda özetler burada görünür.</div>
+              <div class="panel-pad muted">${esc(t('health.noHistory'))}</div>
             ` : `
               <table class="data-table">
                 <thead>
-                  <tr><th>Tarih</th><th>İşlem</th><th class="col-right">Kazanılan</th></tr>
+                  <tr><th>${esc(t('health.colDate'))}</th><th>${esc(t('health.colAction'))}</th><th class="col-right">${esc(t('health.colFreed'))}</th></tr>
                 </thead>
                 <tbody>
                   ${history.map((h) => `
                     <tr>
                       <td class="muted">${esc(formatDate(h.timestamp))}</td>
-                      <td>${esc(h.type)}</td>
+                      <td>${esc(localizeCategory(h.type))}</td>
                       <td class="col-right num">${formatBytes(h.bytesFreed)}</td>
                     </tr>
                   `).join('')}
@@ -169,10 +171,9 @@ export async function renderHealthView(container, ctx, options = {}) {
     </div>
   `;
 
-  const adminBtn = document.getElementById('healthAdminBtn');
-  if (adminBtn) {
-    adminBtn.addEventListener('click', () => api('POST', '/api/app/relaunch-admin', {}).catch((e) => toast(e.message, 'warn')));
-  }
+  document.getElementById('healthAdminBtn')?.addEventListener('click', () => {
+    api('POST', '/api/app/relaunch-admin', {}).catch((e) => toast(e.message, 'warn'));
+  });
   document.getElementById('btnGoCleaner').addEventListener('click', () => navigate('cleaner'));
   document.getElementById('btnOpenDisk').addEventListener('click', () => navigate('disk'));
   document.getElementById('btnOpenSettings').addEventListener('click', () => navigate('settings'));
@@ -180,7 +181,7 @@ export async function renderHealthView(container, ctx, options = {}) {
   const runScan = async () => {
     const btn = document.getElementById('btnHealthScan');
     btn.disabled = true;
-    setProgress('health', 5, 'Sağlık taraması başlatılıyor...');
+    setProgress('health', 5, t('health.startingScan'));
     try {
       const res = await api('POST', '/api/health/scan', {});
       state.healthResult = res;
@@ -198,23 +199,23 @@ export async function renderHealthView(container, ctx, options = {}) {
   document.getElementById('btnHealthFix').addEventListener('click', async () => {
     if (!state.healthResult || !state.healthResult.safeRuleIds.length) return;
     const ok = await confirmModal({
-      title: 'Güvenli iyileştirmeyi onayla',
-      confirmLabel: 'Temizliği başlat',
+      title: t('health.confirmTitle'),
+      confirmLabel: t('health.confirmBtn'),
       html: `
-        <p><strong>${state.healthResult.safeJunkFiles}</strong> güvenli gereksiz dosya (${formatBytes(state.healthResult.safeJunkBytes)}) temizlenecek.</p>
-        <p>Silme yöntemi: <strong>${esc(deleteModeLabel(cfg.deleteMode))}</strong>. Tarayıcı şifreleriniz ve yer imleriniz korunur.</p>
+        <p>${t('health.confirmBody1', { files: state.healthResult.safeJunkFiles, size: formatBytes(state.healthResult.safeJunkBytes) })}</p>
+        <p>${t('health.confirmBody2', { mode: esc(deleteModeLabel(cfg.deleteMode)) })}</p>
       `,
     });
     if (!ok) return;
 
-    setProgress('health', 10, 'Güvenli temizlik uygulanıyor...');
+    setProgress('health', 10, t('health.applying'));
     try {
       const res = await api('POST', '/api/health/fix', {
         ruleIds: state.healthResult.safeRuleIds,
         mode: cfg.deleteMode || 'recycle',
       });
       setProgress(null, 100, '');
-      toast(`${res.filesRemoved} dosya temizlendi (${formatBytes(res.bytesFreed)} kazanıldı).`, 'safe', 'İyileştirme tamamlandı');
+      toast(t('health.doneMsg', { files: res.filesRemoved, size: formatBytes(res.bytesFreed) }), 'safe', t('health.doneTitle'));
       await refreshStatus();
       await runScan();
     } catch (err) {

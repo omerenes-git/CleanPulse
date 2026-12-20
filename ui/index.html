@@ -68,9 +68,9 @@
 
       <div class="sidebar-footer">
         <div class="telemetry-mini">
-          <div class="tel-row"><span>İşlemci</span><span class="num" id="sideCpu">--%</span></div>
-          <div class="tel-row"><span>Bellek</span><span class="num" id="sideRam">--%</span></div>
-          <div class="tel-row"><span>Toplam kazanılan</span><span class="num accent-text" id="sideFreed">0 B</span></div>
+          <div class="tel-row"><span id="lblSideCpu">İşlemci</span><span class="num" id="sideCpu">--%</span></div>
+          <div class="tel-row"><span id="lblSideRam">Bellek</span><span class="num" id="sideRam">--%</span></div>
+          <div class="tel-row"><span id="lblSideFreed">Toplam kazanılan</span><span class="num accent-text" id="sideFreed">0 B</span></div>
         </div>
         <button class="btn btn-subtle btn-sm full-width" id="btnRelaunchAdmin" style="display:none">
           Yönetici olarak yeniden başlat
@@ -86,6 +86,7 @@
         </div>
         <div class="topbar-right">
           <span class="pill pill-muted" id="topDriveStatus">Hazır</span>
+          <button class="btn btn-ghost btn-sm" id="btnLangToggle" title="Dil / Language">EN</button>
           <button class="btn btn-ghost btn-sm" id="btnThemeToggle" title="Tema değiştir">Açık tema</button>
         </div>
       </header>

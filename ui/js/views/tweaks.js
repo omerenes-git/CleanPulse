@@ -1,9 +1,10 @@
 import { esc, confirmModal, toast } from '../utils.js';
+import { t, localizeTweak } from '../i18n.js';
 
 let appxList = null;
 
 export async function renderTweaksView(container, ctx) {
-  const { state, api } = ctx;
+  const { api } = ctx;
 
   let tweaks = [];
   try {
@@ -17,42 +18,45 @@ export async function renderTweaksView(container, ctx) {
     <div class="stack">
       <div class="banner banner-info">
         <div>
-          <strong>Geri alınabilir Windows 11 ayarları</strong>
-          <div class="muted">Her ayar doğrudan Windows Kayıt Defteri'ndeki mevcut durumunu okur ve tek tıkla varsayılan değerine geri döndürülebilir.</div>
+          <strong>${esc(t('tweaks.bannerTitle'))}</strong>
+          <div class="muted">${esc(t('tweaks.bannerDesc'))}</div>
         </div>
-        <button class="btn btn-subtle btn-sm" id="btnRefreshTweaks">Durumu yenile</button>
+        <button class="btn btn-subtle btn-sm" id="btnRefreshTweaks">${esc(t('tweaks.refresh'))}</button>
       </div>
 
       <section class="panel">
         <div class="panel-header">
-          <h3 class="panel-title">Gizlilik, öneriler ve performans ayarları (${tweaks.length})</h3>
-          <span class="muted" style="font-size:12px">Açık konum: gizlilik/performans iyileştirmesi uygulanmış</span>
+          <h3 class="panel-title">${esc(t('tweaks.listTitle', { n: tweaks.length }))}</h3>
+          <span class="muted" style="font-size:12px">${esc(t('tweaks.legend'))}</span>
         </div>
         <div class="table-wrap">
           <table class="data-table">
-            <thead><tr><th>Ayar</th><th>Kategori</th><th>Risk</th><th>Kayıt yolu</th><th class="col-right">Durum</th></tr></thead>
+            <thead><tr><th>${esc(t('tweaks.colTweak'))}</th><th>${esc(t('disk.colCategory'))}</th><th>${esc(t('tweaks.colRisk'))}</th><th>${esc(t('reg.colKey'))}</th><th class="col-right">${esc(t('perf.colStatus'))}</th></tr></thead>
             <tbody>
-              ${tweaks.map((t) => `
+              ${tweaks.map((raw) => {
+                const tw = localizeTweak(raw);
+                return `
                 <tr>
                   <td>
-                    <strong>${esc(t.name)}</strong>
-                    <div class="muted" style="font-size:12px;margin-top:2px">${esc(t.description)}</div>
-                    <div class="muted" style="font-size:11.5px;margin-top:1px">${esc(t.defaultNote)}</div>
+                    <strong>${esc(tw.name)}</strong>
+                    <div class="muted" style="font-size:12px;margin-top:2px">${esc(tw.description)}</div>
+                    <div class="muted" style="font-size:11.5px;margin-top:1px">${esc(tw.defaultNote)}</div>
                   </td>
-                  <td><span class="pill pill-muted">${esc(t.category)}</span></td>
+                  <td><span class="pill pill-muted">${esc(tw.category)}</span></td>
                   <td>
-                    ${t.risk === 'caution' ? `<span class="pill pill-warn">Dikkat</span>` : `<span class="pill pill-safe">Güvenli</span>`}
-                    ${t.requiresAdmin ? `<span class="pill pill-muted" style="margin-left:4px">Yönetici</span>` : ''}
+                    ${tw.risk === 'caution' ? `<span class="pill pill-warn">${esc(t('common.caution'))}</span>` : `<span class="pill pill-safe">${esc(t('common.safe'))}</span>`}
+                    ${tw.requiresAdmin ? `<span class="pill pill-muted" style="margin-left:4px">${esc(t('common.admin'))}</span>` : ''}
                   </td>
-                  <td class="mono muted" style="max-width:260px">${esc(t.registryPath)}</td>
+                  <td class="mono muted" style="max-width:260px">${esc(tw.registryPath)}</td>
                   <td class="col-right">
-                    <label class="switch" title="${t.requiresAdmin ? 'Yönetici izni gerekir' : 'Uygula / Geri al'}">
-                      <input type="checkbox" class="tweak-toggle" data-id="${esc(t.id)}" ${t.applied ? 'checked' : ''} ${t.requiresAdmin ? 'disabled' : ''} />
+                    <label class="switch" title="${tw.requiresAdmin ? esc(t('common.adminRecommended')) : ''}">
+                      <input type="checkbox" class="tweak-toggle" data-id="${esc(tw.id)}" ${tw.applied ? 'checked' : ''} ${tw.requiresAdmin ? 'disabled' : ''} />
                       <span class="slider"></span>
                     </label>
                   </td>
                 </tr>
-              `).join('')}
+              `;
+              }).join('')}
             </tbody>
           </table>
         </div>
@@ -61,19 +65,19 @@ export async function renderTweaksView(container, ctx) {
       <section class="panel">
         <div class="panel-header">
           <div>
-            <h3 class="panel-title">İsteğe bağlı Microsoft Store uygulamaları</h3>
-            <span class="muted" style="font-size:12px">Yalnızca güvenli listedeki isteğe bağlı uygulamalar listelenir; Microsoft Store, Winget, Güvenlik, Fotoğraflar ve Terminal asla listelenmez.</span>
+            <h3 class="panel-title">${esc(t('tweaks.appxTitle'))}</h3>
+            <span class="muted" style="font-size:12px">${esc(t('tweaks.appxDesc'))}</span>
           </div>
-          <button class="btn btn-primary btn-sm" id="btnScanAppx">${appxList ? 'Yeniden tara' : 'Uygulamaları listele'}</button>
+          <button class="btn btn-primary btn-sm" id="btnScanAppx">${esc(appxList ? t('tweaks.appxRescan') : t('tweaks.appxListBtn'))}</button>
         </div>
         <div class="table-wrap">
           ${!appxList ? `
-            <div class="panel-pad muted">Kaldırılabilecek ön yüklü Microsoft Store uygulamalarını görmek için "Uygulamaları listele" düğmesine basın.</div>
+            <div class="panel-pad muted">${esc(t('tweaks.appxHint'))}</div>
           ` : appxList.length === 0 ? `
-            <div class="panel-pad muted">Kaldırılabilir isteğe bağlı Store uygulaması bulunamadı.</div>
+            <div class="panel-pad muted">${esc(t('tweaks.appxNone'))}</div>
           ` : `
             <table class="data-table">
-              <thead><tr><th>Uygulama</th><th>Paket adı</th><th>Sürüm</th><th class="col-right">İşlem</th></tr></thead>
+              <thead><tr><th>${esc(t('perf.colApp'))}</th><th>${esc(t('tweaks.colPkgName'))}</th><th>${esc(t('soft.colVersion'))}</th><th class="col-right">${esc(t('cleaner.colAction'))}</th></tr></thead>
               <tbody>
                 ${appxList.map((a) => `
                   <tr>
@@ -81,7 +85,7 @@ export async function renderTweaksView(container, ctx) {
                     <td class="mono muted">${esc(a.name)}</td>
                     <td class="num muted">${esc(a.version)}</td>
                     <td class="col-right">
-                      <button class="btn btn-danger btn-sm btn-rem-appx" data-name="${esc(a.name)}" data-full="${esc(a.packageFullName)}" data-label="${esc(a.label || a.name)}">Kaldır</button>
+                      <button class="btn btn-danger btn-sm btn-rem-appx" data-name="${esc(a.name)}" data-full="${esc(a.packageFullName)}" data-label="${esc(a.label || a.name)}">${esc(t('common.remove'))}</button>
                     </td>
                   </tr>
                 `).join('')}
@@ -99,7 +103,7 @@ export async function renderTweaksView(container, ctx) {
     chk.addEventListener('change', async () => {
       try {
         await api('POST', '/api/tweaks/apply', { id: chk.dataset.id, enable: chk.checked });
-        toast(chk.checked ? 'Ayar uygulandı.' : 'Ayar varsayılan değerine döndürüldü.', 'safe');
+        toast(chk.checked ? t('tweaks.applied') : t('tweaks.reverted'), 'safe');
       } catch (err) {
         chk.checked = !chk.checked;
         toast(err.message, 'warn');
@@ -110,14 +114,14 @@ export async function renderTweaksView(container, ctx) {
   document.getElementById('btnScanAppx').addEventListener('click', async () => {
     const btn = document.getElementById('btnScanAppx');
     btn.disabled = true;
-    btn.textContent = 'Taranıyor...';
+    btn.textContent = t('common.scanning');
     try {
       const res = await api('GET', '/api/tweaks/appx');
       appxList = res.apps || [];
       renderTweaksView(container, ctx);
     } catch (err) {
       btn.disabled = false;
-      btn.textContent = 'Yeniden tara';
+      btn.textContent = t('tweaks.appxRescan');
       toast(err.message, 'danger');
     }
   });
@@ -128,15 +132,15 @@ export async function renderTweaksView(container, ctx) {
       const full = btn.dataset.full;
       const label = btn.dataset.label;
       const ok = await confirmModal({
-        title: 'Store uygulamasını kaldır',
-        confirmLabel: 'Kaldır',
+        title: t('tweaks.appxConfirmTitle'),
+        confirmLabel: t('common.remove'),
         danger: true,
-        html: `<p><strong>${esc(label)}</strong> (${esc(name)}) mevcut kullanıcı için kaldırılacak. İsterseniz daha sonra Microsoft Store üzerinden ücretsiz yeniden yükleyebilirsiniz.</p>`,
+        html: t('tweaks.appxConfirmBody', { label: esc(label), name: esc(name) }),
       });
       if (!ok) return;
       try {
         await api('POST', '/api/tweaks/appx/remove', { packageFullName: full, name });
-        toast(`${label} kaldırıldı.`, 'safe');
+        toast(t('tweaks.appxRemoved', { label }), 'safe');
         appxList = (appxList || []).filter((x) => x.packageFullName !== full);
         renderTweaksView(container, ctx);
       } catch (err) {

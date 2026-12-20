@@ -1,4 +1,5 @@
 import { esc, formatBytes, formatDate, deleteModeLabel, confirmModal, toast } from '../utils.js';
+import { t, localizeCategory } from '../i18n.js';
 
 const CAT_COLORS = {
   'Video': '#4F7CAC',
@@ -94,7 +95,7 @@ function drawTreemap(canvas, currentNode) {
   if (!children.length) {
     c2d.fillStyle = '#8E9AA9';
     c2d.font = '13px "Segoe UI", sans-serif';
-    c2d.fillText('Bu klasörde görselleştirilecek alt öğe yok.', 16, 32);
+    c2d.fillText(t('disk.noChildren'), 16, 32);
     return [];
   }
 
@@ -161,24 +162,22 @@ export async function renderDiskView(container, ctx) {
     <div class="stack">
       <div class="panel panel-pad row-between">
         <div class="row-gap">
-          <label for="diskTargetSelect">Hedef konum:</label>
+          <label for="diskTargetSelect">${esc(t('disk.target'))}</label>
           <select id="diskTargetSelect" class="select">
-            ${drives.map((d) => `<option value="${esc(d.root)}">${esc(d.letter)}: ${esc(d.label)} (${formatBytes(d.usedBytes)} dolu)</option>`).join('')}
+            ${drives.map((d) => `<option value="${esc(d.root)}">${esc(d.letter)}: ${esc(d.label)} (${formatBytes(d.usedBytes)} ${esc(t('disk.used'))})</option>`).join('')}
           </select>
-          <button class="btn btn-subtle btn-sm" id="btnPickDiskFolder">Klasör seç...</button>
+          <button class="btn btn-subtle btn-sm" id="btnPickDiskFolder">${esc(t('disk.pickFolder'))}</button>
         </div>
         <div class="row-gap">
           <span class="muted" id="diskCustomPathLabel">${res ? esc(res.root) : ''}</span>
-          <button class="btn btn-primary" id="btnAnalyzeDisk">Analiz et</button>
+          <button class="btn btn-primary" id="btnAnalyzeDisk">${esc(t('disk.analyze'))}</button>
         </div>
       </div>
 
       ${!res && snapshots.length === 0 ? `
         <div class="panel panel-pad">
-          <strong>Disk Analizörü (Win32 Hızlı Motor)</strong>
-          <p class="muted" style="margin:6px 0 0">
-            Bir sürücü veya klasör seçip <strong>Analiz et</strong> düğmesine basın. <span class="mono">FindFirstFileExW</span> paralel motoruyla klasörleri hızlıca tarar, Treemap üzerinde gösterir ve her tarama sonunda otomatik disk farkı (snapshot) kaydeder.
-          </p>
+          <strong>${esc(t('disk.emptyTitle'))}</strong>
+          <p class="muted" style="margin:6px 0 0">${t('disk.emptyDesc')}</p>
         </div>
       ` : `
         ${res ? `
@@ -190,9 +189,9 @@ export async function renderDiskView(container, ctx) {
               <div class="meta-row muted num" style="font-size:12px">
                 ${res.engine ? `<span class="pill pill-accent">${esc(res.engine)}</span>` : ''}
                 <span>${formatBytes(res.totalSize)}</span>
-                <span>${res.fileCount} dosya</span>
-                <span>${res.dirCount} klasör</span>
-                <span>(${(res.durationMs / 1000).toFixed(2)} sn)</span>
+                <span>${esc(t('disk.filesN', { n: res.fileCount }))}</span>
+                <span>${esc(t('disk.dirsN', { n: res.dirCount }))}</span>
+                <span>${esc(t('disk.secFmt', { n: (res.durationMs / 1000).toFixed(2) }))}</span>
               </div>
             </div>
             <canvas id="treemapCanvas" class="treemap-canvas"></canvas>
@@ -203,13 +202,13 @@ export async function renderDiskView(container, ctx) {
         <div class="panel">
           <div class="tabs" id="diskTabs">
             ${res ? `
-              <button class="tab-btn ${activeTab === 'folders' ? 'active' : ''}" data-tab="folders">Klasörler</button>
-              <button class="tab-btn ${activeTab === 'top' ? 'active' : ''}" data-tab="top">En büyük dosyalar (${res.topFiles.length})</button>
-              <button class="tab-btn ${activeTab === 'old' ? 'active' : ''}" data-tab="old">180+ gün eski (${res.oldFiles.length})</button>
-              <button class="tab-btn ${activeTab === 'dev' ? 'active' : ''}" data-tab="dev">Geliştirici klasörleri (${res.devFolders.length})</button>
-              <button class="tab-btn ${activeTab === 'cats' ? 'active' : ''}" data-tab="cats">Kategoriler</button>
+              <button class="tab-btn ${activeTab === 'folders' ? 'active' : ''}" data-tab="folders">${esc(t('disk.tabFolders'))}</button>
+              <button class="tab-btn ${activeTab === 'top' ? 'active' : ''}" data-tab="top">${esc(t('disk.tabTop', { n: res.topFiles.length }))}</button>
+              <button class="tab-btn ${activeTab === 'old' ? 'active' : ''}" data-tab="old">${esc(t('disk.tabOld', { n: res.oldFiles.length }))}</button>
+              <button class="tab-btn ${activeTab === 'dev' ? 'active' : ''}" data-tab="dev">${esc(t('disk.tabDev', { n: res.devFolders.length }))}</button>
+              <button class="tab-btn ${activeTab === 'cats' ? 'active' : ''}" data-tab="cats">${esc(t('disk.tabCats'))}</button>
             ` : ''}
-            <button class="tab-btn ${activeTab === 'diff' || !res ? 'active' : ''}" data-tab="diff">Disk Farkı (${snapshots.length})</button>
+            <button class="tab-btn ${activeTab === 'diff' || !res ? 'active' : ''}" data-tab="diff">${esc(t('disk.tabDiff', { n: snapshots.length }))}</button>
           </div>
           <div id="diskTabBody" class="table-wrap"></div>
         </div>
@@ -220,7 +219,7 @@ export async function renderDiskView(container, ctx) {
   let pickedRoot = '';
   document.getElementById('btnPickDiskFolder').addEventListener('click', async () => {
     try {
-      const r = await api('POST', '/api/pick-folder', { title: 'Analiz edilecek klasörü seçin' });
+      const r = await api('POST', '/api/pick-folder', { title: t('disk.pickTitle') });
       if (r.path) {
         pickedRoot = r.path;
         document.getElementById('diskCustomPathLabel').textContent = r.path;
@@ -234,7 +233,7 @@ export async function renderDiskView(container, ctx) {
     const sel = document.getElementById('diskTargetSelect');
     const root = pickedRoot || (sel ? sel.value : '');
     if (!root) return;
-    setProgress('disk', 5, `${root} analiz ediliyor...`);
+    setProgress('disk', 5, t('disk.analyzing', { root }));
     try {
       const data = await api('POST', '/api/disk/analyze', { root });
       state.diskResult = data;
@@ -273,7 +272,7 @@ export async function renderDiskView(container, ctx) {
       tip.style.top = `${Math.min(window.innerHeight - 90, e.clientY + 14)}px`;
       tip.innerHTML = `
         <div><strong>${esc(hit.node.name)}</strong></div>
-        <div class="num">${formatBytes(hit.node.size)} (${hit.node.fileCount} dosya)</div>
+        <div class="num">${formatBytes(hit.node.size)} (${esc(t('disk.filesN', { n: hit.node.fileCount }))})</div>
         <div class="mono muted" style="font-size:11px;margin-top:2px">${esc(hit.node.path)}</div>
       `;
     });
@@ -316,45 +315,45 @@ export async function renderDiskView(container, ctx) {
 function renderDiffTab(el, snapshots, ctx, rootContainer) {
   const { api } = ctx;
   if (snapshots.length < 2) {
-    el.innerHTML = `<div class="panel-pad muted">Karşılaştırma için aynı sürücü veya klasörde en az 2 kayıtlı anlık görüntü (snapshot) gerekir. Şu an ${snapshots.length} kayıt var.</div>`;
+    el.innerHTML = `<div class="panel-pad muted">${esc(t('disk.diffNeedTwo', { n: snapshots.length }))}</div>`;
     return;
   }
   el.innerHTML = `
     <div class="panel-pad stack" style="gap:12px">
       <div class="row-between">
         <div class="row-gap">
-          <label>Eski:
+          <label>${esc(t('disk.diffOlder'))}
             <select id="selSnapOlder" class="select">
               ${snapshots.map((s, i) => `<option value="${esc(s.id)}" ${i === 1 ? 'selected' : ''}>${esc(s.root)} — ${esc(formatDate(s.timestamp))} (${formatBytes(s.totalSize)})</option>`).join('')}
             </select>
           </label>
-          <label>Yeni:
+          <label>${esc(t('disk.diffNewer'))}
             <select id="selSnapNewer" class="select">
               ${snapshots.map((s, i) => `<option value="${esc(s.id)}" ${i === 0 ? 'selected' : ''}>${esc(s.root)} — ${esc(formatDate(s.timestamp))} (${formatBytes(s.totalSize)})</option>`).join('')}
             </select>
           </label>
         </div>
-        <button class="btn btn-primary btn-sm" id="btnCompareSnaps">Farkı hesapla</button>
+        <button class="btn btn-primary btn-sm" id="btnCompareSnaps">${esc(t('disk.diffCompute'))}</button>
       </div>
       ${lastDiff ? `
         <div class="banner">
-          <strong>Toplam değişim:</strong>
+          <strong>${esc(t('disk.diffTotal'))}</strong>
           <span class="num ${lastDiff.totalDelta > 0 ? 'delta-pos' : lastDiff.totalDelta < 0 ? 'delta-neg' : ''}">
-            ${lastDiff.totalDelta > 0 ? '+' : ''}${formatBytes(Math.abs(lastDiff.totalDelta))} ${lastDiff.totalDelta < 0 ? 'azaldı' : lastDiff.totalDelta > 0 ? 'büyüdü' : '(değişmedi)'}
+            ${lastDiff.totalDelta > 0 ? '+' : ''}${formatBytes(Math.abs(lastDiff.totalDelta))} ${esc(lastDiff.totalDelta < 0 ? t('disk.diffShrank') : lastDiff.totalDelta > 0 ? t('disk.diffGrew') : t('disk.diffSame'))}
           </span>
         </div>
         <div class="grid-2">
           <div>
-            <h4 style="margin:4px 0 8px">En çok büyüyen klasörler (${lastDiff.grown.length})</h4>
-            ${lastDiff.grown.length === 0 ? `<div class="muted">Büyüyen klasör yok.</div>` : `
+            <h4 style="margin:4px 0 8px">${esc(t('disk.diffGrownTitle', { n: lastDiff.grown.length }))}</h4>
+            ${lastDiff.grown.length === 0 ? `<div class="muted">${esc(t('disk.diffNoGrown'))}</div>` : `
               <table class="data-table">
                 <tbody>${lastDiff.grown.slice(0, 25).map((g) => `<tr><td class="mono">${esc(g.path)}</td><td class="col-right num delta-pos">+${formatBytes(g.delta)}</td></tr>`).join('')}</tbody>
               </table>
             `}
           </div>
           <div>
-            <h4 style="margin:4px 0 8px">En çok küçülen klasörler (${lastDiff.shrunk.length})</h4>
-            ${lastDiff.shrunk.length === 0 ? `<div class="muted">Küçülen klasör yok.</div>` : `
+            <h4 style="margin:4px 0 8px">${esc(t('disk.diffShrunkTitle', { n: lastDiff.shrunk.length }))}</h4>
+            ${lastDiff.shrunk.length === 0 ? `<div class="muted">${esc(t('disk.diffNoShrunk'))}</div>` : `
               <table class="data-table">
                 <tbody>${lastDiff.shrunk.slice(0, 25).map((g) => `<tr><td class="mono">${esc(g.path)}</td><td class="col-right num delta-neg">-${formatBytes(Math.abs(g.delta))}</td></tr>`).join('')}</tbody>
               </table>
@@ -384,18 +383,18 @@ function renderTabBody(el, res, currentNode, cfg, ctx, rootContainer) {
     const children = (currentNode && currentNode.children) || [];
     el.innerHTML = `
       <table class="data-table">
-        <thead><tr><th>Ad</th><th>Tür</th><th class="col-right">Dosya</th><th class="col-right">Boyut</th><th class="col-right">İşlem</th></tr></thead>
+        <thead><tr><th>${esc(t('disk.colName'))}</th><th>${esc(t('disk.colType'))}</th><th class="col-right">${esc(t('disk.colFiles'))}</th><th class="col-right">${esc(t('cleaner.colSize'))}</th><th class="col-right">${esc(t('cleaner.colAction'))}</th></tr></thead>
         <tbody>
           ${children.slice(0, 150).map((c) => `
             <tr>
-              <td>${c.isDir && c.children?.length ? `<button class="btn btn-ghost btn-sm btn-zoom" data-path="${esc(c.path)}"><strong>${esc(c.name)}</strong></button>` : esc(c.name)}</td>
-              <td class="muted">${c.isDir ? 'Klasör' : esc(c.category || 'Dosya')}</td>
+              <td>${c.isDir && c.children?.length ? `<button class="btn btn-ghost btn-sm btn-zoom" data-path="${esc(c.path)}"><strong>${esc(c.name)}</strong></button>` : esc(c.name === 'Diğer küçük öğeler' ? t('disk.otherSmall') : c.name)}</td>
+              <td class="muted">${esc(c.isDir ? t('common.folder') : localizeCategory(c.category || 'Diğer'))}</td>
               <td class="col-right num">${c.fileCount}</td>
               <td class="col-right num">${formatBytes(c.size)}</td>
               <td class="col-right">
                 ${c.name !== 'Diğer küçük öğeler' ? `
-                  <button class="btn btn-ghost btn-sm btn-reveal" data-path="${esc(c.path)}">Göster</button>
-                  <button class="btn btn-ghost btn-sm btn-del-item" data-path="${esc(c.path)}" data-size="${c.size}">Sil</button>
+                  <button class="btn btn-ghost btn-sm btn-reveal" data-path="${esc(c.path)}">${esc(t('common.show'))}</button>
+                  <button class="btn btn-ghost btn-sm btn-del-item" data-path="${esc(c.path)}" data-size="${c.size}">${esc(t('common.delete'))}</button>
                 ` : ''}
               </td>
             </tr>
@@ -405,19 +404,19 @@ function renderTabBody(el, res, currentNode, cfg, ctx, rootContainer) {
     `;
   } else if (activeTab === 'top' || activeTab === 'old') {
     const list = activeTab === 'top' ? res.topFiles : res.oldFiles;
-    el.innerHTML = list.length === 0 ? `<div class="panel-pad muted">Kriterlere uyan dosya bulunamadı.</div>` : `
+    el.innerHTML = list.length === 0 ? `<div class="panel-pad muted">${esc(t('disk.noMatchFiles'))}</div>` : `
       <table class="data-table">
-        <thead><tr><th>Dosya</th><th>Konum</th><th>Yaş</th><th class="col-right">Boyut</th><th class="col-right">İşlem</th></tr></thead>
+        <thead><tr><th>${esc(t('disk.colFile'))}</th><th>${esc(t('disk.colLocation'))}</th><th>${esc(t('disk.colAge'))}</th><th class="col-right">${esc(t('cleaner.colSize'))}</th><th class="col-right">${esc(t('cleaner.colAction'))}</th></tr></thead>
         <tbody>
           ${list.map((f) => `
             <tr>
               <td><strong>${esc(f.name)}</strong></td>
               <td class="mono muted">${esc(f.path)}</td>
-              <td class="num muted">${f.ageDays} gün</td>
+              <td class="num muted">${esc(t('common.days', { n: f.ageDays }))}</td>
               <td class="col-right num">${formatBytes(f.size)}</td>
               <td class="col-right">
-                <button class="btn btn-ghost btn-sm btn-reveal" data-path="${esc(f.path)}">Göster</button>
-                <button class="btn btn-ghost btn-sm btn-del-item" data-path="${esc(f.path)}" data-size="${f.size}">Sil</button>
+                <button class="btn btn-ghost btn-sm btn-reveal" data-path="${esc(f.path)}">${esc(t('common.show'))}</button>
+                <button class="btn btn-ghost btn-sm btn-del-item" data-path="${esc(f.path)}" data-size="${f.size}">${esc(t('common.delete'))}</button>
               </td>
             </tr>
           `).join('')}
@@ -426,19 +425,19 @@ function renderTabBody(el, res, currentNode, cfg, ctx, rootContainer) {
     `;
   } else if (activeTab === 'dev') {
     const list = res.devFolders || [];
-    el.innerHTML = list.length === 0 ? `<div class="panel-pad muted">5 MB üzeri geliştirici önbellek/bağımlılık klasörü bulunamadı.</div>` : `
+    el.innerHTML = list.length === 0 ? `<div class="panel-pad muted">${esc(t('disk.noDevFolders'))}</div>` : `
       <table class="data-table">
-        <thead><tr><th>Klasör</th><th>Tür</th><th>Yaş</th><th class="col-right">Boyut</th><th class="col-right">İşlem</th></tr></thead>
+        <thead><tr><th>${esc(t('common.folder'))}</th><th>${esc(t('disk.colType'))}</th><th>${esc(t('disk.colAge'))}</th><th class="col-right">${esc(t('cleaner.colSize'))}</th><th class="col-right">${esc(t('cleaner.colAction'))}</th></tr></thead>
         <tbody>
           ${list.map((d) => `
             <tr>
               <td><strong>${esc(d.name)}</strong><div class="mono muted" style="font-size:11px">${esc(d.path)}</div></td>
               <td><span class="pill pill-muted">${esc(d.kind)}</span></td>
-              <td class="num muted">${d.ageDays} gün</td>
+              <td class="num muted">${esc(t('common.days', { n: d.ageDays }))}</td>
               <td class="col-right num">${formatBytes(d.size)}</td>
               <td class="col-right">
-                <button class="btn btn-ghost btn-sm btn-reveal" data-path="${esc(d.path)}">Göster</button>
-                <button class="btn btn-ghost btn-sm btn-del-item" data-path="${esc(d.path)}" data-size="${d.size}">Sil</button>
+                <button class="btn btn-ghost btn-sm btn-reveal" data-path="${esc(d.path)}">${esc(t('common.show'))}</button>
+                <button class="btn btn-ghost btn-sm btn-del-item" data-path="${esc(d.path)}" data-size="${d.size}">${esc(t('common.delete'))}</button>
               </td>
             </tr>
           `).join('')}
@@ -448,13 +447,13 @@ function renderTabBody(el, res, currentNode, cfg, ctx, rootContainer) {
   } else {
     el.innerHTML = `
       <table class="data-table">
-        <thead><tr><th>Kategori</th><th class="col-right">Dosya sayısı</th><th class="col-right">Toplam boyut</th><th class="col-right">Oran</th></tr></thead>
+        <thead><tr><th>${esc(t('disk.colCategory'))}</th><th class="col-right">${esc(t('disk.colFileCount'))}</th><th class="col-right">${esc(t('disk.colTotalSize'))}</th><th class="col-right">${esc(t('disk.colShare'))}</th></tr></thead>
         <tbody>
           ${(res.categories || []).map((c) => {
             const pct = res.totalSize > 0 ? (c.size / res.totalSize * 100).toFixed(1) : '0.0';
             return `
               <tr>
-                <td><span class="pill" style="background:${CAT_COLORS[c.category] || '#475569'};color:#fff">${esc(c.category)}</span></td>
+                <td><span class="pill" style="background:${CAT_COLORS[c.category] || '#475569'};color:#fff">${esc(localizeCategory(c.category))}</span></td>
                 <td class="col-right num">${c.fileCount}</td>
                 <td class="col-right num">${formatBytes(c.size)}</td>
                 <td class="col-right num">${pct}%</td>
@@ -486,20 +485,20 @@ function renderTabBody(el, res, currentNode, cfg, ctx, rootContainer) {
       const sz = Number(btn.dataset.size || 0);
       const mode = cfg.deleteMode || 'recycle';
       const ok = await confirmModal({
-        title: 'Öğeyi silmeyi onayla',
-        confirmLabel: 'Sil',
+        title: t('disk.delTitle'),
+        confirmLabel: t('common.delete'),
         danger: mode !== 'recycle',
-        html: `<p class="mono">${esc(targetPath)}</p><p>Boyut: <strong>${formatBytes(sz)}</strong></p><p>Mod: <strong>${esc(deleteModeLabel(mode))}</strong></p>`,
+        html: `<p class="mono">${esc(targetPath)}</p><p>${esc(t('cleaner.colSize'))}: <strong>${formatBytes(sz)}</strong></p><p>${esc(deleteModeLabel(mode))}</p>`,
       });
       if (!ok) return;
       try {
         const dRes = await api('POST', '/api/disk/delete', { paths: [targetPath], mode });
         if (dRes.filesRemoved > 0) {
-          toast(`${formatBytes(dRes.bytesFreed)} alan temizlendi.`, 'safe');
+          toast(t('disk.delOk', { size: formatBytes(dRes.bytesFreed) }), 'safe');
           await refreshStatus();
           btn.closest('tr')?.remove();
         } else {
-          toast((dRes.skippedPaths && dRes.skippedPaths[0]) || 'Öğe silinemedi.', 'warn');
+          toast((dRes.skippedPaths && dRes.skippedPaths[0]) || t('disk.delFail'), 'warn');
         }
       } catch (err) {
         toast(err.message, 'danger');

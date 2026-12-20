@@ -6,7 +6,9 @@ Lightweight, safety-first Windows 11 PC cleaner, disk analyzer, duplicate & simi
 
 ![CleanPulse Screenshot](docs/screenshot.png)
 
-## Key Features (v2.0.0)
+## Key Features (v2.1.0)
+
+- **Bilingual UI (TR / EN):** Instant live Turkish/English language switcher in the top bar and Settings dropdown, persisted in `config.json`.
 
 - **Health Check:** Single-scan score across storage, browser privacy, startup impact, registry orphans, and `winget` updates (respecting pinned/ignored apps).
 - **Custom Cleaner (3 Tabs):**

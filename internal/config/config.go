@@ -20,6 +20,7 @@ type CustomPath struct {
 // Config holds persisted user settings for CleanPulse.
 type Config struct {
 	Theme                 string       `json:"theme"`                 // "dark" or "light"
+	Language              string       `json:"language"`              // "tr" or "en"
 	DeleteMode            string       `json:"deleteMode"`            // "recycle", "permanent", "shred"
 	ShredPasses           int          `json:"shredPasses"`           // 1 or 3
 	SkipRecent24h         bool         `json:"skipRecent24h"`         // protect files modified in last 24h
@@ -66,6 +67,7 @@ type Store struct {
 func DefaultConfig() Config {
 	return Config{
 		Theme:                 "dark",
+		Language:              "tr",
 		DeleteMode:            "recycle",
 		ShredPasses:           1,
 		SkipRecent24h:         true,
@@ -161,6 +163,9 @@ func normalizeConfig(c Config) Config {
 	def := DefaultConfig()
 	if c.Theme != "dark" && c.Theme != "light" {
 		c.Theme = def.Theme
+	}
+	if c.Language != "en" {
+		c.Language = "tr"
 	}
 	if c.DeleteMode != "recycle" && c.DeleteMode != "permanent" && c.DeleteMode != "shred" {
 		c.DeleteMode = def.DeleteMode

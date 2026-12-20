@@ -1,8 +1,10 @@
-# CleanPulse v2.0 — Windows 11 Sistem Temizleme ve Bakım Uygulaması
+# CleanPulse v2.1 — Windows 11 Sistem Temizleme ve Bakım Uygulaması
 
 **CleanPulse**, tek bir taşınabilir yürütülebilir dosyada (`CleanPulse.exe`) çalışan, güvenlik odaklı, sıfır-telemetri bir Windows 11 temizlik, disk analizi, fotoğraf/dosya tekilleştirme ve performans bakım aracıdır. Go + yerel Microsoft Edge WebView2 üzerine kuruludur; gömülü çok çözünürlüklü uygulama simgesi, `PerMonitorV2` DPI manifesti ve Windows Sürüm Bilgisi içerir.
 
-## Öne Çıkan Özellikler (v2.0)
+## Öne Çıkan Özellikler (v2.1)
+
+- **Çift Dilli Arayüz (TR / EN):** Üst çubuktaki tek tık dil anahtarı ve Ayarlar menüsünden anlık Türkçe / İngilizce geçiş (seçim `config.json` dosyasında kalıcı olarak saklanır).
 
 - **Sağlık Kontrolü:** Depolama, tarayıcı gizliliği, başlangıç yükü, kayıt defteri ve yoksayılan paketleri dışlayan güncellik puanlaması.
 - **Özel Temizlik (3 Sekme):**

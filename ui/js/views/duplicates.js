@@ -1,6 +1,7 @@
 import { esc, formatBytes, formatDate, deleteModeLabel, confirmModal, toast } from '../utils.js';
+import { t } from '../i18n.js';
 
-let dupTab = 'exact'; // 'exact' | 'similar'
+let dupTab = 'exact';
 let dupRoots = [];
 let selectedDupPaths = new Set();
 let simResult = null;
@@ -21,19 +22,19 @@ export async function renderDuplicatesView(container, ctx) {
     <div class="stack">
       <div class="panel">
         <div class="tabs" id="dupMainTabs">
-          <button class="tab-btn ${dupTab === 'exact' ? 'active' : ''}" data-tab="exact">Birebir Kopya Dosyalar (BLAKE3)</button>
-          <button class="tab-btn ${dupTab === 'similar' ? 'active' : ''}" data-tab="similar">Benzer Fotoğraflar (dHash)</button>
+          <button class="tab-btn ${dupTab === 'exact' ? 'active' : ''}" data-tab="exact">${esc(t('dup.tabExact'))}</button>
+          <button class="tab-btn ${dupTab === 'similar' ? 'active' : ''}" data-tab="similar">${esc(t('dup.tabSimilar'))}</button>
         </div>
       </div>
 
       <div class="panel panel-pad row-between">
         <div>
-          <strong>Taranacak klasörler:</strong>
-          <span class="mono muted">${dupRoots.length ? esc(dupRoots.join(' ; ')) : 'Seçilmedi'}</span>
+          <strong>${esc(t('dup.foldersLabel'))}</strong>
+          <span class="mono muted">${dupRoots.length ? esc(dupRoots.join(' ; ')) : esc(t('dup.noneSelected'))}</span>
         </div>
         <div class="row-gap">
-          <button class="btn btn-subtle btn-sm" id="btnDupAddFolder">Klasör ekle...</button>
-          <button class="btn btn-ghost btn-sm" id="btnDupClearFolders">Temizle</button>
+          <button class="btn btn-subtle btn-sm" id="btnDupAddFolder">${esc(t('dup.addFolder'))}</button>
+          <button class="btn btn-ghost btn-sm" id="btnDupClearFolders">${esc(t('common.clear'))}</button>
         </div>
       </div>
 
@@ -51,7 +52,7 @@ export async function renderDuplicatesView(container, ctx) {
 
   document.getElementById('btnDupAddFolder').addEventListener('click', async () => {
     try {
-      const r = await api('POST', '/api/pick-folder', { title: 'Taranacak klasörü seçin' });
+      const r = await api('POST', '/api/pick-folder', { title: t('dup.pickTitle') });
       if (r.path && !dupRoots.includes(r.path)) {
         dupRoots.push(r.path);
         renderDuplicatesView(container, ctx);
@@ -92,7 +93,7 @@ function renderExactTab(el, ctx, rootContainer) {
     <div class="stack">
       <div class="panel panel-pad row-between">
         <div class="row-gap">
-          <label>En küçük boyut:
+          <label>${esc(t('dup.minSize'))}
             <select id="dupMinSize" class="select">
               <option value="10">10 KB</option>
               <option value="100" selected>100 KB</option>
@@ -100,46 +101,44 @@ function renderExactTab(el, ctx, rootContainer) {
               <option value="10240">10 MB</option>
             </select>
           </label>
-          <label>Uzantılar (isteğe bağlı):
-            <input id="dupExts" class="input" placeholder="örn. .jpg, .png, .mp4" style="width:190px" />
+          <label>${esc(t('dup.exts'))}
+            <input id="dupExts" class="input" placeholder="${esc(t('dup.extsPlaceholder'))}" style="width:190px" />
           </label>
         </div>
-        <button class="btn btn-primary" id="btnDupScan">Kopyaları tara</button>
+        <button class="btn btn-primary" id="btnDupScan">${esc(t('dup.scanExact'))}</button>
       </div>
 
       ${!res ? `
         <div class="panel panel-pad">
-          <strong>3 aşamalı BLAKE3 kopya bulucu (Czkawka tekniği)</strong>
-          <p class="muted" style="margin:6px 0 0">
-            Önce dosya boyutuna, ardından baş/son 4 KB kısmi BLAKE3 özetine, son olarak tam BLAKE3 imzasına bakar. Bulut dosyaları indirmeden atlanır ve her grupta en az 1 kopya korunur.
-          </p>
+          <strong>${esc(t('dup.exactEmptyTitle'))}</strong>
+          <p class="muted" style="margin:6px 0 0">${esc(t('dup.exactEmptyDesc'))}</p>
         </div>
       ` : `
         <div class="row-between panel panel-pad">
           <div class="meta-row">
-            <strong>${res.totalGroups} kopya grubu bulundu</strong>
-            <span class="muted">Boşa harcanan alan: <strong class="num">${formatBytes(res.totalWastedBytes)}</strong></span>
-            <span class="muted num">${res.scannedFiles} dosya (${(res.durationMs / 1000).toFixed(2)} sn)</span>
+            <strong>${esc(t('dup.groupsFound', { n: res.totalGroups }))}</strong>
+            <span class="muted">${esc(t('dup.wasted'))} <strong class="num">${formatBytes(res.totalWastedBytes)}</strong></span>
+            <span class="muted num">${esc(t('dup.scannedMeta', { n: res.scannedFiles, sec: (res.durationMs / 1000).toFixed(2) }))}</span>
           </div>
           <div class="row-gap">
-            <button class="btn btn-subtle btn-sm" id="btnDupAutoSelect">En eskisi hariç tümünü seç</button>
-            <button class="btn btn-ghost btn-sm" id="btnDupClearSel">Seçimi kaldır</button>
+            <button class="btn btn-subtle btn-sm" id="btnDupAutoSelect">${esc(t('dup.autoSelectOldest'))}</button>
+            <button class="btn btn-ghost btn-sm" id="btnDupClearSel">${esc(t('common.clearSelection'))}</button>
             <button class="btn btn-danger" id="btnDupDelete" ${selectedDupPaths.size === 0 ? 'disabled' : ''}>
-              Seçilenleri sil (${selectedDupPaths.size}, ${formatBytes(selectedBytes)})
+              ${esc(t('dup.deleteSelected', { n: selectedDupPaths.size, size: formatBytes(selectedBytes) }))}
             </button>
           </div>
         </div>
 
         ${res.groups.length === 0 ? `
-          <div class="panel panel-pad muted">Seçilen kriterlere göre birebir kopya dosya bulunamadı.</div>
+          <div class="panel panel-pad muted">${esc(t('dup.noExactFound'))}</div>
         ` : res.groups.slice(0, 100).map((g) => `
           <div class="panel">
             <div class="panel-header">
               <div class="meta-row">
                 <strong>${esc(g.files[0]?.name || '')}</strong>
-                <span class="pill pill-accent num">${g.files.length} kopya (${formatBytes(g.size)})</span>
+                <span class="pill pill-accent num">${esc(t('dup.copiesBadge', { n: g.files.length, size: formatBytes(g.size) }))}</span>
               </div>
-              <span class="muted num" style="font-size:12px">Kazanılabilir: ${formatBytes(g.wastedBytes)}</span>
+              <span class="muted num" style="font-size:12px">${esc(t('dup.reclaimable'))} ${formatBytes(g.wastedBytes)}</span>
             </div>
             <div class="table-wrap">
               <table class="data-table">
@@ -149,10 +148,10 @@ function renderExactTab(el, ctx, rootContainer) {
                       <td class="col-check">
                         <input type="checkbox" class="dup-check" data-group="${esc(g.id)}" data-path="${esc(f.path)}" ${selectedDupPaths.has(f.path) ? 'checked' : ''} />
                       </td>
-                      <td class="mono">${esc(f.path)} ${idx === 0 ? `<span class="pill pill-safe" style="margin-left:6px">En eski</span>` : ''}</td>
+                      <td class="mono">${esc(f.path)} ${idx === 0 ? `<span class="pill pill-safe" style="margin-left:6px">${esc(t('dup.oldest'))}</span>` : ''}</td>
                       <td class="muted">${esc(formatDate(f.modTime))}</td>
                       <td class="col-right">
-                        <button class="btn btn-ghost btn-sm btn-dup-reveal" data-path="${esc(f.path)}">Göster</button>
+                        <button class="btn btn-ghost btn-sm btn-dup-reveal" data-path="${esc(f.path)}">${esc(t('common.show'))}</button>
                       </td>
                     </tr>
                   `).join('')}
@@ -166,11 +165,11 @@ function renderExactTab(el, ctx, rootContainer) {
   `;
 
   document.getElementById('btnDupScan').addEventListener('click', async () => {
-    if (!dupRoots.length) { toast('Önce en az bir klasör seçin.', 'warn'); return; }
+    if (!dupRoots.length) { toast(t('dup.needFolder'), 'warn'); return; }
     const minSizeKB = Number(document.getElementById('dupMinSize').value || 100);
     const extensions = (document.getElementById('dupExts').value || '').split(',').map((s) => s.trim()).filter(Boolean);
     selectedDupPaths.clear();
-    setProgress('duplicates', 5, 'BLAKE3 kopya taraması başlatılıyor...');
+    setProgress('duplicates', 5, t('dup.scanningExact'));
     try {
       const data = await api('POST', '/api/duplicates/scan', { roots: dupRoots, minSizeKB, extensions });
       state.dupResult = data;
@@ -192,7 +191,7 @@ function renderExactTab(el, ctx, rootContainer) {
         const already = group.files.filter((f) => selectedDupPaths.has(f.path)).length;
         if (already + 1 >= group.files.length) {
           chk.checked = false;
-          toast('Güvenlik kuralı: Her grupta en az 1 kopya bırakılmalıdır.', 'warn');
+          toast(t('dup.keepOneFile'), 'warn');
           return;
         }
         selectedDupPaths.add(p);
@@ -225,15 +224,15 @@ function renderExactTab(el, ctx, rootContainer) {
     if (!paths.length) return;
     const mode = cfg.deleteMode || 'recycle';
     const ok = await confirmModal({
-      title: 'Kopya dosyaları silmeyi onayla',
-      confirmLabel: 'Sil',
+      title: t('dup.confirmDelTitle'),
+      confirmLabel: t('common.delete'),
       danger: mode !== 'recycle',
-      html: `<p><strong>${paths.length}</strong> kopya dosya (${formatBytes(selectedBytes)}) silinecek.</p><p>Her grupta en az 1 kopya korunur. Silme modu: <strong>${esc(deleteModeLabel(mode))}</strong></p>`,
+      html: t('dup.confirmDelBody', { n: paths.length, size: formatBytes(selectedBytes), mode: esc(deleteModeLabel(mode)) }),
     });
     if (!ok) return;
     try {
       const delRes = await api('POST', '/api/duplicates/delete', { paths, mode });
-      toast(`${delRes.filesRemoved} kopya silindi (${formatBytes(delRes.bytesFreed)} kazanıldı).`, 'safe');
+      toast(t('dup.delDone', { n: delRes.filesRemoved, size: formatBytes(delRes.bytesFreed) }), 'safe');
       await refreshStatus();
       selectedDupPaths.clear();
       document.getElementById('btnDupScan')?.click();
@@ -261,50 +260,48 @@ function renderSimilarTab(el, ctx, rootContainer) {
     <div class="stack">
       <div class="panel panel-pad row-between">
         <div class="row-gap">
-          <label>Benzerlik hassasiyeti:
+          <label>${esc(t('dup.simSensitivity'))}
             <select id="simDistSelect" class="select">
-              <option value="3">Çok yüksek (neredeyse aynı)</option>
-              <option value="6" selected>Yüksek (yeniden boyutlandırılmış / sıkıştırılmış)</option>
-              <option value="10">Orta (hafif farklı kareler)</option>
+              <option value="3">${esc(t('dup.simVeryHigh'))}</option>
+              <option value="6" selected>${esc(t('dup.simHigh'))}</option>
+              <option value="10">${esc(t('dup.simMedium'))}</option>
             </select>
           </label>
         </div>
-        <button class="btn btn-primary" id="btnSimScan">Benzer fotoğrafları tara</button>
+        <button class="btn btn-primary" id="btnSimScan">${esc(t('dup.scanSimilar'))}</button>
       </div>
 
       ${!res ? `
         <div class="panel panel-pad">
-          <strong>Algısal fotoğraf karşılaştırıcısı (dHash)</strong>
-          <p class="muted" style="margin:6px 0 0">
-            Farklı çözünürlükte veya WhatsApp/JPEG yeniden sıkıştırmasıyla çoğalmış görsel olarak benzer fotoğrafları tespit eder. Her gruptaki en yüksek çözünürlüklü kareyi <strong>En yüksek kalite</strong> olarak işaretler.
-          </p>
+          <strong>${esc(t('dup.simEmptyTitle'))}</strong>
+          <p class="muted" style="margin:6px 0 0">${t('dup.simEmptyDesc')}</p>
         </div>
       ` : `
         <div class="row-between panel panel-pad">
           <div class="meta-row">
-            <strong>${res.totalGroups} benzer fotoğraf grubu</strong>
-            <span class="muted">Kazanılabilir alan: <strong class="num">${formatBytes(res.totalWastedBytes)}</strong></span>
-            <span class="muted num">${res.scannedImages} görsel tarandı (${(res.durationMs / 1000).toFixed(2)} sn)</span>
+            <strong>${esc(t('dup.simGroupsFound', { n: res.totalGroups }))}</strong>
+            <span class="muted">${esc(t('dup.reclaimable'))} <strong class="num">${formatBytes(res.totalWastedBytes)}</strong></span>
+            <span class="muted num">${esc(t('dup.simScannedMeta', { n: res.scannedImages, sec: (res.durationMs / 1000).toFixed(2) }))}</span>
           </div>
           <div class="row-gap">
-            <button class="btn btn-subtle btn-sm" id="btnSimAutoSelect">En yüksek kaliteyi koru, diğerlerini seç</button>
-            <button class="btn btn-ghost btn-sm" id="btnSimClearSel">Seçimi kaldır</button>
+            <button class="btn btn-subtle btn-sm" id="btnSimAutoSelect">${esc(t('dup.autoSelectBest'))}</button>
+            <button class="btn btn-ghost btn-sm" id="btnSimClearSel">${esc(t('common.clearSelection'))}</button>
             <button class="btn btn-danger" id="btnSimDelete" ${selectedSimPaths.size === 0 ? 'disabled' : ''}>
-              Seçilenleri sil (${selectedSimPaths.size}, ${formatBytes(selectedBytes)})
+              ${esc(t('dup.deleteSelected', { n: selectedSimPaths.size, size: formatBytes(selectedBytes) }))}
             </button>
           </div>
         </div>
 
         ${res.groups.length === 0 ? `
-          <div class="panel panel-pad muted">Benzer fotoğraf grubu bulunamadı.</div>
+          <div class="panel panel-pad muted">${esc(t('dup.noSimFound'))}</div>
         ` : res.groups.slice(0, 60).map((g) => `
           <div class="panel">
             <div class="panel-header">
               <div class="meta-row">
-                <strong>Grup (${g.photos.length} görsel)</strong>
-                <span class="pill pill-accent num">Ortalama %${g.avgSimilarity} benzer</span>
+                <strong>${esc(t('dup.groupLabel', { n: g.photos.length }))}</strong>
+                <span class="pill pill-accent num">${esc(t('dup.avgSim', { n: g.avgSimilarity }))}</span>
               </div>
-              <span class="muted num" style="font-size:12px">Kazanılabilir: ${formatBytes(g.wastedBytes)}</span>
+              <span class="muted num" style="font-size:12px">${esc(t('dup.reclaimable'))} ${formatBytes(g.wastedBytes)}</span>
             </div>
             <div class="photo-grid">
               ${g.photos.map((p) => {
@@ -319,11 +316,11 @@ function renderSimilarTab(el, ctx, rootContainer) {
                           <input type="checkbox" class="sim-check" data-group="${esc(g.id)}" data-path="${esc(p.path)}" ${isSel ? 'checked' : ''} />
                           <strong>${p.width}x${p.height}</strong>
                         </label>
-                        ${p.bestQuality ? `<span class="pill pill-safe">En yüksek kalite</span>` : `<span class="pill pill-muted num">%${p.similarityPct}</span>`}
+                        ${p.bestQuality ? `<span class="pill pill-safe">${esc(t('dup.bestQuality'))}</span>` : `<span class="pill pill-muted num">%${p.similarityPct}</span>`}
                       </div>
                       <div class="num muted">${formatBytes(p.size)}</div>
                       <div class="mono muted" style="font-size:11px" title="${esc(p.path)}">${esc(p.name)}</div>
-                      <button class="btn btn-ghost btn-sm btn-dup-reveal" data-path="${esc(p.path)}">Klasörde göster</button>
+                      <button class="btn btn-ghost btn-sm btn-dup-reveal" data-path="${esc(p.path)}">${esc(t('dup.showInFolder'))}</button>
                     </div>
                   </div>
                 `;
@@ -336,10 +333,10 @@ function renderSimilarTab(el, ctx, rootContainer) {
   `;
 
   document.getElementById('btnSimScan').addEventListener('click', async () => {
-    if (!dupRoots.length) { toast('Önce en az bir klasör seçin.', 'warn'); return; }
+    if (!dupRoots.length) { toast(t('dup.needFolder'), 'warn'); return; }
     const maxDistance = Number(document.getElementById('simDistSelect').value || 6);
     selectedSimPaths.clear();
-    setProgress('duplicates', 5, 'Benzer fotoğraflar analiz ediliyor...');
+    setProgress('duplicates', 5, t('dup.scanningSim'));
     try {
       simResult = await api('POST', '/api/duplicates/similar/scan', { roots: dupRoots, maxDistance });
       setProgress(null, 100, '');
@@ -360,7 +357,7 @@ function renderSimilarTab(el, ctx, rootContainer) {
         const already = group.photos.filter((x) => selectedSimPaths.has(x.path)).length;
         if (already + 1 >= group.photos.length) {
           chk.checked = false;
-          toast('Güvenlik kuralı: Her grupta en az 1 fotoğraf korunmalıdır.', 'warn');
+          toast(t('dup.keepOnePhoto'), 'warn');
           return;
         }
         selectedSimPaths.add(p);
@@ -393,15 +390,15 @@ function renderSimilarTab(el, ctx, rootContainer) {
     if (!paths.length) return;
     const mode = cfg.deleteMode || 'recycle';
     const ok = await confirmModal({
-      title: 'Benzer fotoğrafları sil',
-      confirmLabel: 'Sil',
+      title: t('dup.confirmSimTitle'),
+      confirmLabel: t('common.delete'),
       danger: mode !== 'recycle',
-      html: `<p><strong>${paths.length}</strong> benzer görsel (${formatBytes(selectedBytes)}) silinecek.</p><p>Her grupta en az 1 fotoğraf korunur. Silme modu: <strong>${esc(deleteModeLabel(mode))}</strong></p>`,
+      html: t('dup.confirmSimBody', { n: paths.length, size: formatBytes(selectedBytes), mode: esc(deleteModeLabel(mode)) }),
     });
     if (!ok) return;
     try {
       const delRes = await api('POST', '/api/duplicates/similar/delete', { paths, mode });
-      toast(`${delRes.filesRemoved} fotoğraf silindi (${formatBytes(delRes.bytesFreed)} kazanıldı).`, 'safe');
+      toast(t('dup.simDelDone', { n: delRes.filesRemoved, size: formatBytes(delRes.bytesFreed) }), 'safe');
       await refreshStatus();
       selectedSimPaths.clear();
       document.getElementById('btnSimScan')?.click();

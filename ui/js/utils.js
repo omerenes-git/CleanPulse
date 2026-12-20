@@ -1,3 +1,5 @@
+import { getLang, t } from './i18n.js';
+
 export function esc(str) {
   if (str === null || str === undefined) return '';
   return String(str)
@@ -24,7 +26,7 @@ export function formatDate(iso) {
   if (!iso) return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString('tr-TR', {
+  return d.toLocaleString(getLang() === 'en' ? 'en-US' : 'tr-TR', {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -34,9 +36,9 @@ export function formatDate(iso) {
 }
 
 export function deleteModeLabel(mode) {
-  if (mode === 'permanent') return 'Kalıcı silme';
-  if (mode === 'shred') return 'Güvenli parçalama (üzerine yazma)';
-  return 'Geri Dönüşüm Kutusu';
+  if (mode === 'permanent') return t('common.mode.permanent');
+  if (mode === 'shred') return t('common.mode.shred');
+  return t('common.mode.recycle');
 }
 
 export function toast(message, tone = 'info', title = '') {
@@ -51,7 +53,7 @@ export function toast(message, tone = 'info', title = '') {
   setTimeout(() => el.remove(), 4200);
 }
 
-export function confirmModal({ title, html, confirmLabel = 'Onayla', danger = false }) {
+export function confirmModal({ title, html, confirmLabel = '', danger = false }) {
   return new Promise((resolve) => {
     const backdrop = document.getElementById('modalBackdrop');
     const titleEl = document.getElementById('modalTitle');
@@ -61,7 +63,8 @@ export function confirmModal({ title, html, confirmLabel = 'Onayla', danger = fa
 
     titleEl.textContent = title;
     bodyEl.innerHTML = html;
-    btnOk.textContent = confirmLabel;
+    btnOk.textContent = confirmLabel || t('common.confirm');
+    btnCancel.textContent = t('common.cancel');
     btnOk.className = danger ? 'btn btn-danger' : 'btn btn-primary';
     backdrop.classList.remove('hidden');
 
@@ -84,6 +87,7 @@ export function openDrawer(title, subtitle, bodyHTML) {
   document.getElementById('drawerTitle').textContent = title;
   document.getElementById('drawerSub').textContent = subtitle || '';
   document.getElementById('drawerBody').innerHTML = bodyHTML;
+  document.getElementById('btnDrawerClose').textContent = t('common.close');
   backdrop.classList.remove('hidden');
 }
 

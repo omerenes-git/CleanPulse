@@ -1,5 +1,6 @@
 import { api, connectSSE, APP_TOKEN } from './api.js';
 import { formatBytes, toast, closeDrawer } from './utils.js';
+import { getLang, setLang, t } from './i18n.js';
 
 import { renderHealthView } from './views/health.js';
 import { renderCleanerView } from './views/cleaner.js';
@@ -12,57 +13,17 @@ import { renderTweaksView } from './views/tweaks.js';
 import { renderToolsView } from './views/tools.js';
 import { renderSettingsView } from './views/settings.js';
 
-const VIEW_META = {
-  health: {
-    title: 'Sağlık Kontrolü',
-    subtitle: 'Sisteminizin depolama, gizlilik ve hız durumunu tek taramada görün',
-    render: renderHealthView,
-  },
-  cleaner: {
-    title: 'Özel Temizlik',
-    subtitle: 'Windows, tarayıcı, GPU, uygulama ve geliştirici önbelleklerini seçerek temizleyin',
-    render: renderCleanerView,
-  },
-  disk: {
-    title: 'Disk Analizörü',
-    subtitle: 'Sürücünüzde en çok yer kaplayan klasörleri, eski dosyaları ve geliştirici önbelleklerini inceleyin',
-    render: renderDiskView,
-  },
-  duplicates: {
-    title: 'Kopya Dosyalar',
-    subtitle: '3 aşamalı SHA-256 doğrulama ile birebir kopya dosyaları bulun; en az 1 kopya her zaman korunur',
-    render: renderDuplicatesView,
-  },
-  registry: {
-    title: 'Kayıt Defteri',
-    subtitle: 'Hedefi eksik yerel girdileri güvenli biçimde tarayın; temizlemeden önce otomatik .reg yedeği alınır',
-    render: renderRegistryView,
-  },
-  performance: {
-    title: 'Başlangıç ve Performans',
-    subtitle: 'Başlangıç uygulamalarını, Eco Mode uyku durumunu, RAM kullanımını ve otomatik zamanlamayı yönetin',
-    render: renderPerformanceView,
-  },
-  software: {
-    title: 'Yazılım ve Sürücüler',
-    subtitle: 'Winget toplu uygulama güncelleme, kurulu uygulamalar, derin artık tarama ve sürücüler',
-    render: renderSoftwareView,
-  },
-  tweaks: {
-    title: 'Gizlilik ve İnce Ayar',
-    subtitle: 'Geri alınabilir Windows 11 gizlilik, öneri, telemetri ayarları ve isteğe bağlı Store uygulamaları',
-    render: renderTweaksView,
-  },
-  tools: {
-    title: 'Araçlar ve Güvenli Silme',
-    subtitle: 'Dosya parçalayıcı, boş klasörler, kırık kısayollar, DISM/SFC ve sistem geri yükleme noktaları',
-    render: renderToolsView,
-  },
-  settings: {
-    title: 'Ayarlar ve Geçmiş',
-    subtitle: 'Silme modu, hariç tutulan yollar, özel temizlik klasörleri ve işlem geçmişi',
-    render: renderSettingsView,
-  },
+const VIEW_RENDERERS = {
+  health: renderHealthView,
+  cleaner: renderCleanerView,
+  disk: renderDiskView,
+  duplicates: renderDuplicatesView,
+  registry: renderRegistryView,
+  performance: renderPerformanceView,
+  software: renderSoftwareView,
+  tweaks: renderTweaksView,
+  tools: renderToolsView,
+  settings: renderSettingsView,
 };
 
 export const state = {
@@ -82,6 +43,57 @@ export const state = {
   logs: [],
 };
 
+export function applyChromeTranslations() {
+  document.querySelectorAll('#navList .nav-item').forEach((btn) => {
+    const view = btn.dataset.view;
+    const span = btn.querySelector('span');
+    if (span && view) span.textContent = t(`nav.${view}`);
+  });
+
+  const lblCpu = document.getElementById('lblSideCpu');
+  const lblRam = document.getElementById('lblSideRam');
+  const lblFreed = document.getElementById('lblSideFreed');
+  if (lblCpu) lblCpu.textContent = t('shell.cpu');
+  if (lblRam) lblRam.textContent = t('shell.ram');
+  if (lblFreed) lblFreed.textContent = t('shell.totalFreed');
+
+  const badge = document.getElementById('sidebarAdminBadge');
+  const adminBtn = document.getElementById('btnRelaunchAdmin');
+  if (badge) badge.textContent = state.status.isAdmin ? t('shell.adminMode') : t('shell.stdMode');
+  if (adminBtn) adminBtn.textContent = t('shell.relaunchAdmin');
+
+  const langBtn = document.getElementById('btnLangToggle');
+  if (langBtn) {
+    langBtn.textContent = getLang() === 'tr' ? 'EN' : 'TR';
+    langBtn.title = t('shell.langToggleTitle');
+  }
+
+  const theme = document.documentElement.getAttribute('data-theme') || 'dark';
+  const themeBtn = document.getElementById('btnThemeToggle');
+  if (themeBtn) {
+    themeBtn.textContent = theme === 'dark' ? t('shell.themeLight') : t('shell.themeDark');
+    themeBtn.title = t('shell.themeToggleTitle');
+  }
+
+  const cancelBtn = document.getElementById('btnCancelTask');
+  if (cancelBtn) cancelBtn.textContent = t('common.stop');
+  const drwClose = document.getElementById('btnDrawerClose');
+  if (drwClose) drwClose.textContent = t('common.close');
+  const modCancel = document.getElementById('btnModalCancel');
+  if (modCancel) modCancel.textContent = t('common.cancel');
+
+  const titleEl = document.getElementById('viewTitle');
+  const subEl = document.getElementById('viewSubtitle');
+  if (titleEl) titleEl.textContent = t(`nav.${state.currentView}`);
+  if (subEl) subEl.textContent = t(`sub.${state.currentView}`);
+
+  updateTelemetryUI(state.telemetry);
+  const topDrive = document.getElementById('topDriveStatus');
+  if (topDrive && (!state.telemetry || !state.telemetry.drives?.length)) {
+    topDrive.textContent = t('common.ready');
+  }
+}
+
 export function setProgress(task, pct, msg) {
   const dock = document.getElementById('progressDock');
   const fill = document.getElementById('progressFill');
@@ -96,7 +108,7 @@ export function setProgress(task, pct, msg) {
   dock.classList.remove('hidden');
   fill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
   pctEl.textContent = `${Math.round(pct)}%`;
-  msgEl.textContent = msg || 'İşlem sürüyor...';
+  msgEl.textContent = msg || t('common.working');
 }
 
 export async function refreshStatus() {
@@ -106,10 +118,10 @@ export async function refreshStatus() {
     const badge = document.getElementById('sidebarAdminBadge');
     const adminBtn = document.getElementById('btnRelaunchAdmin');
     if (st.isAdmin) {
-      badge.textContent = 'Yönetici modu';
+      badge.textContent = t('shell.adminMode');
       adminBtn.style.display = 'none';
     } else {
-      badge.textContent = 'Standart mod';
+      badge.textContent = t('shell.stdMode');
       adminBtn.style.display = 'block';
     }
     document.getElementById('sideFreed').textContent = formatBytes(st.totalFreed || 0);
@@ -119,27 +131,26 @@ export async function refreshStatus() {
 }
 
 export function applyTheme(theme) {
-  const t = theme === 'light' ? 'light' : 'dark';
-  document.documentElement.setAttribute('data-theme', t);
+  const th = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', th);
   const btn = document.getElementById('btnThemeToggle');
-  if (btn) btn.textContent = t === 'dark' ? 'Açık tema' : 'Koyu tema';
+  if (btn) btn.textContent = th === 'dark' ? t('shell.themeLight') : t('shell.themeDark');
 }
 
 export async function navigate(viewName, options = {}) {
-  if (!VIEW_META[viewName]) viewName = 'health';
+  if (!VIEW_RENDERERS[viewName]) viewName = 'health';
   state.currentView = viewName;
 
   document.querySelectorAll('.nav-item').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.view === viewName);
   });
 
-  const meta = VIEW_META[viewName];
-  document.getElementById('viewTitle').textContent = meta.title;
-  document.getElementById('viewSubtitle').textContent = meta.subtitle;
+  document.getElementById('viewTitle').textContent = t(`nav.${viewName}`);
+  document.getElementById('viewSubtitle').textContent = t(`sub.${viewName}`);
 
   const container = document.getElementById('viewContainer');
   container.innerHTML = '';
-  await meta.render(container, ctx, options);
+  await VIEW_RENDERERS[viewName](container, ctx, options);
 }
 
 const ctx = {
@@ -149,17 +160,21 @@ const ctx = {
   refreshStatus,
   setProgress,
   applyTheme,
+  applyChromeTranslations,
   appToken: APP_TOKEN,
 };
 
 async function init() {
   try {
     state.config = await api('GET', '/api/config');
+    setLang(state.config.language || 'tr');
     applyTheme(state.config.theme);
   } catch {
+    setLang('tr');
     applyTheme('dark');
   }
 
+  applyChromeTranslations();
   await refreshStatus();
 
   try {
@@ -171,9 +186,22 @@ async function init() {
 
   document.getElementById('navList').addEventListener('click', (e) => {
     const btn = e.target.closest('.nav-item');
-    if (btn && btn.dataset.view) {
-      navigate(btn.dataset.view);
+    if (btn && btn.dataset.view) navigate(btn.dataset.view);
+  });
+
+  document.getElementById('btnLangToggle').addEventListener('click', async () => {
+    const next = getLang() === 'tr' ? 'en' : 'tr';
+    setLang(next);
+    if (state.config) {
+      state.config.language = next;
+      try {
+        state.config = await api('PUT', '/api/config', state.config);
+      } catch {
+        // ignore
+      }
     }
+    applyChromeTranslations();
+    await navigate(state.currentView);
   });
 
   document.getElementById('btnThemeToggle').addEventListener('click', async () => {
@@ -195,7 +223,7 @@ async function init() {
   document.getElementById('btnRelaunchAdmin').addEventListener('click', async () => {
     try {
       await api('POST', '/api/app/relaunch-admin', {});
-      toast('Yönetici izni istendi. Yeni pencere açıldığında bu pencereyi kapatabilirsiniz.', 'info');
+      toast(t('common.adminRequested'), 'info');
     } catch (err) {
       toast(err.message, 'warn');
     }
@@ -205,7 +233,7 @@ async function init() {
     if (!state.activeTask) return;
     await api('POST', '/api/cancel', { task: state.activeTask }).catch(() => {});
     setProgress(null, 100, '');
-    toast('İşlem durduruldu.', 'warn');
+    toast(t('common.taskStopped'), 'warn');
   });
 
   document.getElementById('btnDrawerClose').addEventListener('click', closeDrawer);
@@ -213,7 +241,6 @@ async function init() {
     if (e.target.id === 'drawerBackdrop') closeDrawer();
   });
 
-  // Keyboard shortcuts: Escape closes drawer/modal; Alt+1..9 switches primary views
   const navOrder = ['health', 'cleaner', 'disk', 'duplicates', 'registry', 'performance', 'software', 'tweaks', 'tools'];
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
@@ -236,13 +263,11 @@ async function init() {
   connectSSE({
     telemetry: (tel) => updateTelemetryUI(tel),
     progress: (p) => {
-      if (p && p.task) {
-        setProgress(p.task, p.pct || 0, p.msg || '');
-      }
+      if (p && p.task) setProgress(p.task, p.pct || 0, p.msg || '');
     },
     log: (entry) => {
       if (entry && entry.line) {
-        state.logs.push(`[${entry.source || 'sistem'}] ${entry.line}`);
+        state.logs.push(`[${entry.source || 'sys'}] ${entry.line}`);
         if (state.logs.length > 200) state.logs.shift();
         const box = document.getElementById('liveLogBox');
         if (box) {
@@ -253,13 +278,11 @@ async function init() {
     },
     smart_alert: (a) => {
       if (a && a.message) {
-        toast(a.message, a.auto ? 'safe' : 'warn', a.title || 'Akıllı İzleme');
+        toast(a.message, a.auto ? 'safe' : 'warn', a.title || t('common.smartAlertTitle'));
       }
     },
     navigate: (nav) => {
-      if (nav && nav.view) {
-        navigate(nav.view, { autoAction: nav.action });
-      }
+      if (nav && nav.view) navigate(nav.view, { autoAction: nav.action });
     },
   });
 
@@ -276,7 +299,7 @@ function updateTelemetryUI(tel) {
   if (ramEl) ramEl.textContent = `${Math.round(tel.ramPercent || 0)}%`;
   if (topDrive && Array.isArray(tel.drives) && tel.drives.length > 0) {
     const cDrive = tel.drives.find((d) => d.letter === 'C') || tel.drives[0];
-    topDrive.textContent = `${cDrive.letter}: ${formatBytes(cDrive.freeBytes)} boş`;
+    topDrive.textContent = t('common.freeShort', { letter: cDrive.letter, free: formatBytes(cDrive.freeBytes) });
   }
   const liveTel = document.getElementById('perfLiveSummary');
   if (liveTel) {
