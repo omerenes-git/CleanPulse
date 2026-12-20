@@ -52,7 +52,7 @@ $env:CGO_ENABLED="0"
 go build -ldflags="-H windowsgui -s -w" -o CleanPulse.exe ./cmd/cleanpulse
 ```
 
-Ready-to-enable GitHub Actions templates for CI and tagged Releases are included in [`docs/github-workflows/`](docs/github-workflows/).
+GitHub Actions workflows for automated CI and tagged Releases are active under [`.github/workflows/`](.github/workflows/).
 
 ## License
 
